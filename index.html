@@ -628,6 +628,40 @@ nav .nb .dot{position:absolute;top:0;right:calc(50% - 16px);min-width:16px;heigh
 
 <p class="demo-tag">ສະບັບທາງເລືອກ ອອກແບບໂດຍ Dear · ຂໍ້ມູນຕົວຢ່າງ · ບັນທຶກໃນ browser ນີ້ເທົ່ານັ້ນ</p>
 <style>
+/* AI chat sheet + call screen */
+.ai{position:absolute;inset:0;z-index:70;background:var(--bg);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
+.ai-top{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line);background:var(--surface)}
+.ai-top b{flex:1;font-size:17px}
+.ai .round{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;cursor:pointer;flex:none}
+.ai .round.on{background:var(--coral);color:#fff;border-color:var(--coral);animation:pl 1s infinite}
+.ai .round.send{background:var(--teal);color:var(--on-teal);border-color:var(--teal)}
+.callbtn{min-height:40px;border-radius:999px;border:0;background:var(--good);color:#fff;font-weight:700;padding:0 14px;cursor:pointer}
+.ai-body{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:8px}
+.am{max-width:86%;padding:10px 12px;border-radius:16px;font-size:15px;line-height:1.5;overflow-wrap:anywhere}
+.am.me{align-self:flex-end;background:var(--teal);color:var(--on-teal);border-bottom-right-radius:4px}
+.am.bot{align-self:flex-start;background:var(--surface);border:1px solid var(--line);border-bottom-left-radius:4px}
+.am.err{border-color:var(--coral);color:var(--coral)}
+.am .btn{margin-top:8px}.asrc{font-size:12px;color:var(--muted);margin-top:6px}.asrc a{color:var(--teal)}
+.ai-empty{color:var(--muted);text-align:center;margin:auto 0}.ai-empty b{display:block;color:var(--ink);font-size:18px;margin-bottom:4px}.ai-empty .chips{justify-content:center;margin-top:10px}
+.ai-bar{display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:var(--surface)}
+.ai-bar input{flex:1;min-width:0;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:999px;padding:0 16px;background:var(--bg);color:var(--ink)}
+.ai-set{display:grid;gap:10px}.ai-set .field{display:grid;gap:4px;grid-template-columns:1fr}.ai-set h3{margin:0;font-size:18px}.ai-set ol{margin:0;padding-left:20px}.ai-set a{color:var(--teal);font-weight:600}
+.ai-set .warn{margin:0;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--amber) 14%,transparent);font-size:14px}
+.ai-set input,.ai-set select{font:inherit;font-size:16px;width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--surface);color:var(--ink)}
+.ai-set .tg{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--surface)}
+.ai-set .tg input{width:20px;min-height:20px;margin-top:3px;flex:none;accent-color:var(--teal)}.ai-set .tg b{display:block}.ai-set .tg span{font-size:13px;color:var(--muted)}
+.ai-set .acts2{display:flex;flex-wrap:wrap;gap:8px}
+.ai-call{position:absolute;inset:0;z-index:5;background:linear-gradient(180deg,var(--teal),#082c35);color:#fff;display:flex;flex-direction:column;align-items:center;gap:14px;padding:calc(30px + env(safe-area-inset-top,0px)) 20px calc(24px + env(safe-area-inset-bottom,0px));text-align:center}
+.cx-who{display:grid;justify-items:center;gap:6px}.cx-who b{font-size:24px}
+.cx-av{width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.12);overflow:hidden;display:grid;place-items:center}.cx-av svg{width:110px;height:110px}
+.cx-st{font-size:15px;opacity:.9}.cx-st.cx-pulse{animation:pl 1.4s infinite}
+.cx-txt{flex:1;overflow-y:auto;font-size:16px;line-height:1.6;max-width:420px;opacity:.95}
+.ai-call .note{color:rgba(255,255,255,.8);font-size:13px;margin:0}
+.cx-mode{display:flex;gap:8px}.cx-mode button{min-height:44px;border-radius:999px;border:1px solid rgba(255,255,255,.4);background:transparent;color:#fff;padding:0 14px;font:inherit;cursor:pointer}
+.cx-mode button[aria-pressed=true]{background:#fff;color:var(--teal);font-weight:700}
+.cx-end{min-height:56px;min-width:180px;border-radius:999px;border:0;background:#d4402b;color:#fff;font:inherit;font-size:17px;font-weight:700;cursor:pointer}
+@keyframes pl{50%{opacity:.55}}
+@media (prefers-reduced-motion:reduce){.cx-st.cx-pulse,.ai .round.on{animation:none}}
 /* first-run start choice + one-time "remove samples" prompt */
 .startpick{border:0;margin:14px 0 0;padding:0;display:grid;gap:8px;text-align:left}
 .startpick legend{font-weight:600;margin-bottom:6px}
@@ -652,6 +686,7 @@ nav .nb .dot{position:absolute;top:0;right:calc(50% - 16px);min-width:16px;heigh
 <div class="phone">
   <header>
     <div class="hi"><b id="hello">ສະບາຍດີ Boss</b><span id="dateline"></span></div>
+    <button class="me-btn" id="ai-btn" type="button" aria-label="ລົມກັບເລຂາ">💬</button>
     <button class="me-btn" id="me-btn" type="button" aria-label="ຂໍ້ມູນຂອງນາຍ">👤</button>
     <button class="energy" id="energy" type="button" aria-label="ພະລັງງານມື້ນີ້">
       <svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" fill="none" stroke="var(--line)" stroke-width="4"/><circle id="ering" cx="18" cy="18" r="15" fill="none" stroke="var(--good)" stroke-width="4" stroke-linecap="round" stroke-dasharray="94.2" stroke-dashoffset="30" transform="rotate(-90 18 18)"/><text id="escore" x="18" y="22" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ink)" font-family="Space Grotesk">--</text></svg>
@@ -842,7 +877,7 @@ var LEKHA = (function(){
       start=d;
     }
     if(lead==null)lead=defaultLead==null?15:defaultLead;
-    return{intent:'add',task:{title:title,start:start.getTime(),lead:lead,place:place,repeat:repeat,urgent:urgent},guessed:guessed};
+    return{intent:'add',task:{title:title,start:start.getTime(),lead:lead,place:place,repeat:repeat,urgent:urgent},guessed:guessed,timeless:(rel==null&&!date&&!time)};
   }
   return{parse:parse,DAYS:DAYS,MONTHS:MONTHS};
 })();
@@ -1165,7 +1200,9 @@ var LCHAR=(function(){
   [].forEach.call(document.querySelectorAll('#examples .chip'),function(c){c.onclick=function(){$('cmd').value=c.textContent;preview();$('cmd').focus()}});
   $('cbar').addEventListener('submit',function(e){e.preventDefault();submit()});
   function submit(){
-    var v=$('cmd').value.trim();if(!v)return;if(roomCmd(v))return;var p=LEKHA.parse(v,Date.now(),me().lead||15),a=$('answer');$('cpanel').hidden=false;
+    var v=$('cmd').value.trim();if(!v)return;if(roomCmd(v))return;var p=LEKHA.parse(v,Date.now(),me().lead||15),a=$('answer');
+    if(p.intent==='add'&&aiKey()&&(p.timeless||/[?？]|ແນວໃດ|ເປັນຫຍັງ|ເທົ່າໃດ|ແມ່ນຫຍັງ|ໄດ້ບໍ|ບໍ່\s*$|ບໍ\s*$|ຊ່ວຍ\s*(ຂຽນ|ແປ|ຄິດ|ອະທິບາຍ|ແນະນຳ|ຮ່າງ)/.test(v))){close();openAI(v);return}
+    $('cpanel').hidden=false;
     if(p.intent==='day'){var s=sod()+p.offset*DAY,l=S.tasks.filter(function(t){return t.start>=s&&t.start<s+DAY}).sort(byStart);
       a.innerHTML=l.length?'<b>'+(p.offset?'ມື້ອື່ນ':'ມື້ນີ້')+' ມີ '+l.length+' ວຽກ</b><ul>'+l.map(function(t){return'<li>'+hm(t.start)+' '+esc(t.title)+(t.done?' ✓':'')+'</li>'}).join('')+'</ul>':'ບໍ່ມີວຽກເລີຍເຈົ້າ';a.hidden=false;$('cmd').value='';if(cur!=='s-today')go('s-today');goRoom('meet');return}
     if(p.intent==='next'){var nx=open().filter(function(t){return t.start>Date.now()}).sort(byStart)[0];a.innerHTML=nx?'ຕໍ່ໄປ: <b>'+esc(nx.title)+'</b> · '+dayLabel(nx.start)+' '+hm(nx.start):'ບໍ່ມີວຽກທີ່ຈະມາ';a.hidden=false;$('cmd').value='';if(cur!=='s-today')go('s-today');goRoom('meet');return}
@@ -2399,6 +2436,241 @@ var LCHAR=(function(){
     toast(N()+' ພ້ອມເຮັດວຽກແລ້ວເຈົ້າ');
   };
   setInterval(clock,30000);
+
+  /* ---------- AI chat (Gemini, bring-your-own free key; key lives only on this phone) ---------- */
+  var AIK='lekha.ai.key',GB='https://generativelanguage.googleapis.com/v1beta/';
+  function aiKey(){try{return localStorage.getItem(AIK)||''}catch(e){return''}}
+  if(!S.ai)S.ai={model:'',models:[],share:false,web:true,voice:true};
+  if(!S.aiLog)S.aiLog=[];
+  var AI={busy:false,ctl:null,rec:null,q:[],speaking:false,view:'chat'};
+  var SENS2=/(ລະຫັດຜ່ານ|password|passcode|\botp\b|cvv|ເລກບັນຊີ|ເລກບັດ|card\s*(no|number))/i;
+  function aiSheet(){
+    var d=$('ai');if(d)return d;
+    d=document.createElement('div');d.id='ai';d.className='ai';d.hidden=true;d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label','ລົມກັບເລຂາ');
+    d.innerHTML='<div class="ai-top"><b id="ai-h"></b><button type="button" class="callbtn" data-ai="call" aria-label="ໂທລົມ">📞 ໂທລົມ</button><button type="button" class="round" data-ai="set" aria-label="ຕັ້ງຄ່າ AI">⚙️</button><button type="button" class="round" data-ai="close" aria-label="ປິດ">✕</button></div><div class="ai-body" id="ai-body"></div>'+
+      '<form class="ai-bar" id="ai-bar"><button type="button" class="round mic" data-ai="mic" id="ai-mic" aria-label="ເວົ້າ"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><input id="ai-in" autocomplete="off" placeholder="ພິມ ຫຼື ກົດໄມ ເພື່ອລົມ…"><button type="submit" class="round send" aria-label="ສົ່ງ">➤</button></form>';
+    document.querySelector('.phone').appendChild(d);
+    d.addEventListener('click',aiClick);
+    $('ai-bar').addEventListener('submit',function(e){e.preventDefault();var v=$('ai-in').value.trim();if(v){$('ai-in').value='';aiSend(v)}});
+    return d;
+  }
+  function openAI(text){aiSheet().hidden=false;unlockAudio();pickVoice();AI.view=aiKey()?'chat':'set';aiRender();if(text)aiSend(text);else if(AI.view==='chat')setTimeout(function(){$('ai-in').focus()},200)}
+  function aiRender(){
+    $('ai-h').textContent='💬 ລົມກັບ '+N();var b=$('ai-body');
+    $('ai-bar').hidden=AI.view!=='chat';
+    if(AI.view==='set'){b.innerHTML=aiSetHtml();return}
+    var h=S.aiLog.length?'':'<div class="ai-empty"><b>ສະບາຍດີ '+esc(S.name)+'</b>ຖາມ ຫຼື ສັ່ງ '+esc(N())+' ໄດ້ທຸກເລື່ອງ ເຊັ່ນ:<div class="chips">'+['ມື້ນີ້ຂ້ອຍຄວນເຮັດຫຍັງກ່ອນ?','ຊ່ວຍຮ່າງຂໍ້ຄວາມຕອບລູກຄ້າ','ເຕືອນຂ້ອຍໂທຫາແມ່ ມື້ອື່ນ 8 ໂມງ','ຖ້ຽວບິນ ວຽງຈັນ ໄປ ບາງກອກ ມີສາຍການບິນໃດແດ່?'].map(function(c){return'<button type="button" class="chip" data-aq="'+esc(c)+'">'+esc(c)+'</button>'}).join('')+'</div></div>';
+    h+=S.aiLog.map(aiMsgHtml).join('');
+    if(!VO.voice&&S.ai.voice)h+='<p class="note">🔇 ເຄື່ອງນີ້ບໍ່ມີສຽງອ່ານພາສາລາວ ຈຶ່ງສະແດງເປັນຕົວໜັງສື.</p>';
+    b.innerHTML=h;b.scrollTop=b.scrollHeight;
+  }
+  function aiMsgHtml(m,i){
+    if(m.r==='u')return'<div class="am me">'+(m.audio?'🎤 ':'')+esc(m.t)+'</div>';
+    var add=m.add&&!m.added?'<button class="btn sm pri" type="button" data-ai="add" data-i="'+i+'">📅 ລົງປະຕິທິນ: '+esc(m.add.title)+' · '+dayLabel(m.add.start)+' '+hm(m.add.start)+'</button>':m.added?'<span class="stt ok">ລົງປະຕິທິນແລ້ວ</span>':'';
+    var src=m.src&&m.src.length?'<div class="asrc">ແຫຼ່ງ: '+m.src.map(function(s){return'<a href="'+esc(s.u)+'" target="_blank" rel="noopener">'+esc(s.t||'ເວັບ')+'</a>'}).join(' · ')+'</div>':'';
+    return'<div class="am bot'+(m.err?' err':'')+'" '+(m.live?'id="ai-live"':'')+'>'+esc(m.t||'…').replace(/\n/g,'<br>')+src+(add?'<div>'+add+'</div>':'')+'</div>';
+  }
+  function aiSetHtml(){
+    var k=aiKey(),ms=S.ai.models||[];
+    return'<div class="ai-set"><h3>🤖 ເຊື່ອມ AI ຟຣີ (Google Gemini)</h3>'+
+      '<ol><li>ເປີດ <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> ແລ້ວເຂົ້າດ້ວຍບັນຊີ Google</li><li>ກົດ "Create API key" ແລ້ວກ໋ອບປີ້</li><li>ວາງໃສ່ຊ່ອງລຸ່ມນີ້ ແລ້ວກົດ "ບັນທຶກ ແລະ ທົດສອບ"</li></ol>'+
+      '<p class="warn">⚠️ <b>ຫ້າມໃສ່ບັດເຄຣດິດ ຫຼື ເປີດ Billing</b> ໃນ Google AI Studio. ຖ້າບໍ່ມີບັດ ຈະບໍ່ມີການຕັດເງິນ. ໝົດໂຄຕ້າຟຣີມື້ນັ້ນ AI ຈະຢຸດ ແລ້ວກັບມາມື້ຕໍ່ໄປ.</p>'+
+      '<p class="warn">🔒 ແບບຟຣີ Google ອາດໃຊ້ຂໍ້ຄວາມທີ່ສົ່ງໄປ ເພື່ອປັບປຸງລະບົບ ແລະ ອາດມີຄົນອ່ານ. <b>ຢ່າພິມຂໍ້ມູນລັບຂອງລູກຄ້າ ຫຼື ຄົນເຈັບ</b>.</p>'+
+      '<div class="field"><label for="ai-key">API key (ເກັບໃນໂທລະສັບນີ້ເທົ່ານັ້ນ)</label><input id="ai-key" type="password" autocomplete="off" value="'+esc(k)+'" placeholder="AIza…"></div>'+
+      (ms.length?'<div class="field"><label for="ai-model">ຮຸ່ນ AI</label><select id="ai-model">'+ms.map(function(m){return'<option'+(m===S.ai.model?' selected':'')+'>'+esc(m)+'</option>'}).join('')+'</select></div>':'')+
+      '<label class="tg"><input type="checkbox" id="ai-share"'+(S.ai.share?' checked':'')+'> <span><b>ໃຫ້ AI ເຫັນວຽກ ແລະ ນັດ</b>ສົ່ງຊື່ວຽກ ແລະ ເວລາ ໄປນຳ ເພື່ອຕອບໄດ້ກົງ (ປິດໄວ້ ຖ້າຊື່ວຽກມີຂໍ້ມູນລູກຄ້າ)</span></label>'+
+      '<label class="tg"><input type="checkbox" id="ai-web"'+(S.ai.web?' checked':'')+'> <span><b>ໃຫ້ຄົ້ນຫາ Google</b>ສຳລັບຖ້ຽວບິນ ລາຄາ ຂ່າວ ອາກາດ (ຊ້າລົງໜ້ອຍໜຶ່ງ ສະເພາະຄຳຖາມແບບນັ້ນ)</span></label>'+
+      '<label class="tg"><input type="checkbox" id="ai-voice"'+(S.ai.voice?' checked':'')+'> <span><b>ອ່ານຄຳຕອບອອກສຽງ</b>'+(VO.voice?'ສຽງ: '+esc(VO.voice.name):'ເຄື່ອງນີ້ຍັງບໍ່ມີສຽງພາສາລາວ')+'</span></label>'+
+      '<div class="acts2"><button class="btn pri" type="button" data-ai="save">ບັນທຶກ ແລະ ທົດສອບ</button>'+(k?'<button class="btn" type="button" data-ai="back">ກັບໄປແຊັດ</button><button class="btn sm danger" type="button" data-ai="delkey">ລຶບ key</button><button class="btn sm" type="button" data-ai="clear">ລ້າງປະຫວັດແຊັດ</button>':'')+'</div><div id="ai-msg" class="note"></div></div>';
+  }
+  function rankModels(list){
+    var ok=list.filter(function(m){return/flash/i.test(m)&&!/(image|tts|audio|live|embed|vision|thinking|exp|preview-0)/i.test(m)});
+    function score(m){var s=0,v=parseFloat((m.match(/gemini-(\d+(\.\d+)?)/)||[])[1]||0);if(/latest/.test(m))s+=1000;s+=v*10;if(/lite/.test(m))s-=5;if(/preview/.test(m))s-=3;return s}
+    return ok.sort(function(a,b){return score(b)-score(a)})}
+  function aiLoadModels(key){
+    return fetch(GB+'models?pageSize=200',{headers:{'x-goog-api-key':key}}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error((j.error&&j.error.message)||('HTTP '+r.status));return j})})
+      .then(function(j){var L=(j.models||[]).filter(function(m){return(m.supportedGenerationMethods||[]).indexOf('generateContent')>=0}).map(function(m){return m.name.replace(/^models\//,'')});return rankModels(L)})}
+  function aiClick(e){
+    var q=e.target.closest('[data-aq]');if(q){aiSend(q.dataset.aq);return}
+    var b=e.target.closest('[data-ai]');if(!b)return;var k=b.dataset.ai;
+    if(k==='close'){if(CALL.on)endCall();aiStop();$('ai').hidden=true;return}
+    if(k==='set'){AI.view='set';aiRender();return}
+    if(k==='back'){AI.view='chat';aiRender();return}
+    if(k==='mic'){aiMic();return}
+    if(k==='call'){startCall();return}
+    if(k==='clear'){S.aiLog=[];save();toast('ລ້າງປະຫວັດແຊັດແລ້ວ');return}
+    if(k==='delkey'){try{localStorage.removeItem(AIK)}catch(x){}S.ai.models=[];S.ai.model='';save();aiRender();toast('ລຶບ key ແລ້ວ');return}
+    if(k==='add'){var m=S.aiLog[+b.dataset.i];if(!m||!m.add)return;var t={id:uid(),title:m.add.title,start:m.add.start,dur:60,lead:me().lead||15,place:'',repeat:'',urgent:false,src:'ລົມກັບ AI'};
+      S.tasks.push(t);m.added=true;log('add','📝','ບັນທຶກວຽກໃໝ່',t.title+' · '+dayLabel(t.start)+' '+hm(t.start));save();aiRender();render();toast('ບັນທຶກແລ້ວ ✓ '+dayLabel(t.start)+' '+hm(t.start));return}
+    if(k==='save'){
+      var key=$('ai-key').value.trim(),msg=$('ai-msg');S.ai.share=$('ai-share').checked;S.ai.web=$('ai-web').checked;S.ai.voice=$('ai-voice').checked;if($('ai-model'))S.ai.model=$('ai-model').value;save();
+      if(!key){msg.textContent='ວາງ key ກ່ອນເຈົ້າ';return}
+      msg.textContent='ກຳລັງທົດສອບ…';
+      aiLoadModels(key).then(function(L){if(!L.length)throw new Error('ບໍ່ພົບຮຸ່ນ Flash ທີ່ໃຊ້ໄດ້');
+        try{localStorage.setItem(AIK,key)}catch(x){}S.ai.models=L;if(L.indexOf(S.ai.model)<0)S.ai.model=L[0];save();
+        AI.view='chat';aiRender();toast('ເຊື່ອມ AI ສຳເລັດ ✓ '+S.ai.model)})
+      .catch(function(er){msg.textContent='❌ ເຊື່ອມບໍ່ໄດ້: '+er.message+'. ກວດ key ອີກເທື່ອເຈົ້າ'});
+    }
+  }
+  function aiSystem(){
+    var n=new Date(),s='ເຈົ້າຊື່ '+N()+' ເປັນເລຂາສ່ວນຕົວຂອງ "'+S.name+'" (ເອີ້ນວ່າ '+S.name+'). ຕອບເປັນພາສາລາວ ສັ້ນ ກົງປະເດັນ 1 ຫາ 3 ປະໂຫຍກ ເວັ້ນແຕ່ຖືກຂໍໃຫ້ຂຽນຍາວ. ສຸພາບ ອົບອຸ່ນ ລົງທ້າຍດ້ວຍ "ເຈົ້າ". ບໍ່ໃຊ້ markdown.'+
+      ' ຖ້າບໍ່ຮູ້ ໃຫ້ບອກວ່າບໍ່ຮູ້ ຫ້າມເດົາຕົວເລກ ລາຄາ ຫຼື ຂໍ້ເທັດຈິງ. ຫ້າມຂໍ ລະຫັດຜ່ານ OTP ເລກບັນຊີ ຫຼື ເລກບັດ. ບໍ່ສົ່ງຂໍ້ຄວາມ ບໍ່ຈອງ ແລະ ບໍ່ຈ່າຍເງິນແທນ.'+
+      ' ເວລາຕອນນີ້: '+DAYS[n.getDay()]+' '+n.getFullYear()+'-'+pad(n.getMonth()+1)+'-'+pad(n.getDate())+' '+hm(n.getTime())+' (ເວລາໃນເຄື່ອງ).'+
+      ' ຖ້າເຈົ້ານາຍຂໍໃຫ້ເຕືອນ ຫຼື ລົງນັດ ໃຫ້ຕອບຢືນຢັນສັ້ນໆ ແລ້ວໃສ່ແຖວສຸດທ້າຍແບບນີ້ເທົ່ານັ້ນ: [[ADD|ຊື່ວຽກ|YYYY-MM-DD HH:MM]]';
+    if(S.ai.share){var up=open().filter(function(t){return!t.test&&t.start>Date.now()-6*HOUR}).sort(byStart).slice(0,15);
+      s+=' ວຽກ ແລະ ນັດທີ່ກຳລັງຈະມາ: '+(up.length?up.map(function(t){return dayLabel(t.start)+' '+hm(t.start)+' '+t.title+(t.urgent?' (ດ່ວນ)':'')}).join('; '):'ບໍ່ມີ')+'.'}
+    return s;
+  }
+  var WEBQ=/(ຖ້ຽວບິນ|ປີ້ຍົນ|flight|ລາຄາ|price|ຂ່າວ|news|ອາກາດ|weather|ອັດຕາແລກປ່ຽນ|ເລດ|exchange|ໂຮງແຮມ|hotel|ເປີດຈັກໂມງ|ຢູ່ໃສ|ລ່າສຸດ|ມື້ນີ້ມີ.*(ຂ່າວ|ງານ)|search|ຄົ້ນ)/i;
+  function aiBody(model,parts,web,think){
+    var hist=S.aiLog.filter(function(m){return!m.err&&m.t&&!m.live}).slice(-10).map(function(m){return{role:m.r==='u'?'user':'model',parts:[{text:m.t}]}});
+    var c=hist.concat([{role:'user',parts:parts}]);
+    var g={maxOutputTokens:700,temperature:0.6};
+    if(think){if(/2\.5/.test(model))g.thinkingConfig={thinkingBudget:/pro/.test(model)?128:0};else if(/gemini-[3-9]/.test(model))g.thinkingConfig={thinkingLevel:'low'}}
+    var b={systemInstruction:{parts:[{text:aiSystem()}]},contents:c,generationConfig:g};
+    if(web)b.tools=[{google_search:{}}];
+    return b;
+  }
+  function aiSend(text,audio){
+    if(!aiKey()){AI.view='set';aiRender();return}
+    if(SENS2.test(text||'')){toast('🔒 ຢ່າພິມລະຫັດຜ່ານ OTP ເລກບັນຊີ ຫຼື ເລກບັດ ເດີ້');return}
+    if(AI.busy)aiStop();
+    var parts=[];if(audio)parts.push({inline_data:{mime_type:audio.mime,data:audio.b64}});parts.push({text:audio?'(ເຈົ້ານາຍເວົ້າເປັນສຽງ. ຟັງ ແລ້ວຕອບ. ແຖວທຳອິດ ຂຽນສິ່ງທີ່ໄດ້ຍິນ ໃນ «…» ແລ້ວຂຶ້ນແຖວໃໝ່ຕອບ)':text});
+    S.aiLog.push({r:'u',t:audio?'(ຂໍ້ຄວາມສຽງ)':text,audio:!!audio,ts:Date.now()});
+    var m={r:'a',t:'',live:true,ts:Date.now()};S.aiLog.push(m);S.aiLog=S.aiLog.slice(-40);
+    AI.view='chat';aiRender();AI.busy=true;AI.q=[];aiSpeakReset();
+    var web=S.ai.web&&WEBQ.test(text||''),models=[S.ai.model].concat((S.ai.models||[]).filter(function(x){return x!==S.ai.model})).slice(0,3);
+    function attempt(i,think){
+      var model=models[i];if(!model){fail('ບໍ່ມີຮຸ່ນ AI ທີ່ໃຊ້ໄດ້ຕອນນີ້');return}
+      var ctl=new AbortController();AI.ctl=ctl;var spoken=0,got=false;
+      fetch(GB+'models/'+model+':streamGenerateContent?alt=sse',{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json','x-goog-api-key':aiKey()},body:JSON.stringify(aiBody(model,parts,web,think))})
+      .then(function(r){
+        if(!r.ok)return r.text().then(function(tx){var j={};try{j=JSON.parse(tx)}catch(x){}var em=(j.error&&j.error.message)||('HTTP '+r.status);
+          if(r.status===400&&think&&/think/i.test(em))return attempt(i,false);
+          if((r.status===429||r.status===503||r.status===404)&&models[i+1]){return attempt(i+1,think)}
+          if(r.status===429)throw new Error('ໂຄຕ້າຟຣີມື້ນີ້ໝົດແລ້ວ. ລອງໃໝ່ພາຍຫຼັງ ຫຼື ມື້ອື່ນເຈົ້າ');
+          throw new Error(em)});
+        var rd=r.body.getReader(),dec=new TextDecoder(),buf='';
+        function pump(){return rd.read().then(function(x){
+          if(x.done){finish();return}
+          buf+=dec.decode(x.value,{stream:true});var lines=buf.split('\n');buf=lines.pop();
+          lines.forEach(function(l){if(l.indexOf('data:')!==0)return;try{var j=JSON.parse(l.slice(5));var c=j.candidates&&j.candidates[0];if(!c)return;
+            ((c.content&&c.content.parts)||[]).forEach(function(p){if(p.text&&!p.thought){m.t+=p.text;got=true}});
+            var gm=c.groundingMetadata;if(gm&&gm.groundingChunks)m.src=gm.groundingChunks.filter(function(g){return g.web}).slice(0,4).map(function(g){return{u:g.web.uri,t:g.web.title}})}catch(e){}});
+          var el=$('ai-live');if(el){el.innerHTML=esc(clean(m.t)||'…').replace(/\n/g,'<br>');var bd=$('ai-body');bd.scrollTop=bd.scrollHeight}
+          spoken=aiSpeakChunk(m.t,spoken,false);return pump()})}
+        return pump();
+        function finish(){if(!got&&!m.t){fail('AI ບໍ່ໄດ້ຕອບ ລອງໃໝ່ເຈົ້າ');return}
+          var a=m.t.match(/\[\[ADD\|([^|\]]+)\|(\d{4})-(\d{2})-(\d{2})\s+(\d{1,2}):(\d{2})\]\]/);
+          if(a)m.add={title:a[1].trim(),start:new Date(+a[2],a[3]-1,+a[4],+a[5],+a[6]).getTime()};
+          if(audio){var h=m.t.match(/^\s*«([^»]{1,300})»\s*/);if(h){S.aiLog[S.aiLog.length-2].t=h[1];m.t=m.t.slice(h[0].length)}}
+          aiSpeakChunk(m.t,spoken,true);m.t=clean(m.t);delete m.live;AI.busy=false;save();aiRender();if(CALL.on){callUI();aiNext()}}
+      }).catch(function(er){if(er.name==='AbortError')return;fail(er.message)});
+    }
+    function fail(msg){m.t='❌ '+msg;m.err=true;delete m.live;AI.busy=false;save();aiRender();if(CALL.on){callUI();setTimeout(aiNext,1500)}}
+    attempt(0,true);
+  }
+  function clean(t){return String(t||'').replace(/\[\[ADD[^\]]*\]\]/g,'').replace(/[*#`_]+/g,'').trim()}
+  /* speak each finished sentence while the rest is still arriving */
+  function aiSpeakReset(){AI.q=[];AI.pend=0;try{window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}}
+  function aiSpeakChunk(full,from,end){
+    if(!S.ai.voice||!VO.on||!VO.voice)return from;
+    var t=full.slice(from),cut=-1,re=/[.!?。\n]|ເຈົ້າ\s/g,x;while((x=re.exec(t)))cut=x.index+x[0].length;
+    if(end)cut=t.length;if(cut<=0)return from;
+    var seg=clean(t.slice(0,cut)).replace(/^«[^»]*»/,'').trim();
+    if(seg)aiUtter(seg);
+    return from+cut;
+  }
+  function aiStop(){if(AI.ctl)try{AI.ctl.abort()}catch(e){}AI.busy=false;aiSpeakReset();var l=S.aiLog[S.aiLog.length-1];if(l&&l.live){delete l.live;if(!l.t)S.aiLog.pop()}}
+  /* voice in: browser speech-to-text first; if the phone can't do Lao, record and let Gemini listen */
+  function aiMic(){
+    var btn=$('ai-mic');if(AI.rec){AI.rec.stop();return}
+    aiSpeakReset();
+    var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+    if(SR&&!AI.noSR){try{var r=new SR();r.lang='lo-LA';r.interimResults=true;r.maxAlternatives=1;var fin='';
+      r.onresult=function(ev){var s='';for(var i=0;i<ev.results.length;i++)s+=ev.results[i][0].transcript;$('ai-in').value=s;if(ev.results[ev.results.length-1].isFinal)fin=s};
+      r.onerror=function(ev){AI.rec=null;btn.classList.remove('on');if(/language|service-not-allowed|network/.test(ev.error)){AI.noSR=true;aiRecord()}else if(ev.error==='not-allowed')toast('ອະນຸຍາດໃຫ້ໃຊ້ໄມກ່ອນເຈົ້າ')};
+      r.onend=function(){if(AI.rec===r){AI.rec=null;btn.classList.remove('on');var v=(fin||$('ai-in').value).trim();if(v){$('ai-in').value='';aiSend(v)}}};
+      AI.rec=r;btn.classList.add('on');r.start();toast('🎤 ເວົ້າໄດ້ເລີຍເຈົ້າ');return}catch(e){AI.noSR=true}}
+    aiRecord();
+  }
+  function aiRecord(){
+    var btn=$('ai-mic');
+    if(!navigator.mediaDevices||!window.MediaRecorder){toast('ເຄື່ອງນີ້ອັດສຽງບໍ່ໄດ້ · ໃຊ້ໄມຂອງແປ້ນພິມແທນເຈົ້າ');return}
+    navigator.mediaDevices.getUserMedia({audio:true}).then(function(stream){
+      var mt=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg'].filter(function(t){return MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t)})[0]||'';
+      var rec=new MediaRecorder(stream,mt?{mimeType:mt}:undefined),ch=[];
+      rec.ondataavailable=function(e){if(e.data.size)ch.push(e.data)};
+      rec.onstop=function(){stream.getTracks().forEach(function(t){t.stop()});AI.rec=null;btn.classList.remove('on');clearTimeout(AI.recT);
+        var type=(rec.mimeType||mt||'audio/webm').split(';')[0],bl=new Blob(ch,{type:type});if(bl.size<1500)return;
+        var mime=type==='audio/mp4'?'audio/m4a':type,fr=new FileReader();fr.onload=function(){aiSend('',{mime:mime,b64:String(fr.result).split(',')[1]})};fr.readAsDataURL(bl)};
+      AI.rec=rec;btn.classList.add('on');rec.start();AI.recT=setTimeout(function(){if(AI.rec===rec)rec.stop()},30000);toast('🎤 ກຳລັງອັດສຽງ · ກົດໄມອີກເທື່ອເພື່ອສົ່ງ');
+    }).catch(function(){toast('ອະນຸຍາດໃຫ້ໃຊ້ໄມກ່ອນເຈົ້າ')});
+  }
+  $('ai-btn').onclick=function(){openAI()};
+  /* ---------- call mode: hands-free back-and-forth, like a phone call ---------- */
+  var CALL={on:false,ear:false,st:'',an:null,ctx:null};
+  function callUI(){
+    var c=$('ai-call');
+    if(!c){c=document.createElement('div');c.id='ai-call';c.className='ai-call';$('ai').appendChild(c);
+      c.addEventListener('click',function(e){var b=e.target.closest('[data-call]');if(!b)return;var k=b.dataset.call;
+        if(k==='end')endCall();if(k==='spk'){CALL.ear=false;callUI()}if(k==='ear'){CALL.ear=true;callUI()}})}
+    var lab={listen:'🎤 ກຳລັງຟັງ… ເວົ້າໄດ້ເລີຍ',think:'💭 ກຳລັງຄິດ…',talk:'🗣 ກຳລັງເວົ້າ…',wait:'…'}[CALL.st]||'';
+    var last=S.aiLog.filter(function(m){return m.r==='a'}).slice(-1)[0];
+    c.hidden=!CALL.on;
+    c.innerHTML='<div class="cx-who"><div class="cx-av">'+(S.persona?LCHAR.svg(LCHAR.get(S.persona.id),'portrait'):'')+'</div><b>'+esc(N())+'</b><span class="cx-st'+(CALL.st==='listen'?' cx-pulse':'')+'">'+lab+'</span></div>'+
+      '<div class="cx-txt">'+(last?esc(clean(last.t)).slice(0,400):'')+'</div>'+
+      (VO.voice?'':'<p class="note">🔇 ເຄື່ອງນີ້ບໍ່ມີສຽງອ່ານພາສາລາວ: '+esc(N())+' ຈະຕອບເປັນຕົວໜັງສືຢູ່ນີ້ ແລ້ວຟັງຕໍ່ເອງ.</p>')+
+      '<div class="cx-mode"><button type="button" data-call="spk" aria-pressed="'+!CALL.ear+'">🔊 ລຳໂພງ</button><button type="button" data-call="ear" aria-pressed="'+CALL.ear+'">🎧 ແນບຫູ / ສຽງຄ່ອຍ</button></div>'+
+      (CALL.ear?'<p class="note">ເວັບແອັບເລືອກລຳໂພງແນບຫູຂອງໂທລະສັບບໍ່ໄດ້. ໂໝດນີ້ຈະເວົ້າຄ່ອຍລົງ. ຢາກໃຫ້ເປັນສ່ວນຕົວແທ້ ໃຫ້ສຽບຫູຟັງ ຫຼື ໃຊ້ຫູຟັງ Bluetooth.</p>':'')+
+      '<button type="button" class="cx-end" data-call="end" aria-label="ວາງສາຍ">📞 ວາງສາຍ</button>';
+  }
+  function setCall(s){CALL.st=s;if(CALL.on)callUI()}
+  function startCall(){
+    if(!aiKey()){AI.view='set';aiRender();toast('ເຊື່ອມ AI ກ່ອນເຈົ້າ');return}
+    unlockAudio();pickVoice();CALL.on=true;callUI();
+    var hi='ສະບາຍດີ '+S.name+' ມີຫຍັງໃຫ້ຊ່ວຍເຈົ້າ?';setCall('talk');
+    if(S.ai.voice&&VO.on&&VO.voice){AI.pend=0;aiUtter(hi)}else setTimeout(callListen,400);
+  }
+  function endCall(){CALL.on=false;if(AI.rec)try{AI.rec.abort?AI.rec.abort():AI.rec.stop()}catch(e){}AI.rec=null;aiStop();vadStop();var c=$('ai-call');if(c)c.hidden=true;aiRender()}
+  function aiUtter(seg){
+    AI.pend=(AI.pend||0)+1;
+    try{var u=new SpeechSynthesisUtterance(seg);u.voice=VO.voice;u.lang=VO.voice.lang;u.rate=1.05;u.volume=CALL.on&&CALL.ear?0.35:1;
+      u.onend=u.onerror=function(){AI.pend--;aiNext()};speechSynthesis.speak(u);if(CALL.on)setCall('talk')}catch(e){AI.pend--}
+  }
+  function aiNext(){if(CALL.on&&!AI.busy&&(AI.pend||0)<=0)setTimeout(function(){if(CALL.on&&!AI.busy&&(AI.pend||0)<=0&&!AI.rec)callListen()},250)}
+  function callListen(){
+    if(!CALL.on||AI.rec)return;setCall('listen');
+    var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+    if(SR&&!AI.noSR){try{var r=new SR(),txt='';r.lang='lo-LA';r.interimResults=true;
+      r.onresult=function(ev){var s='';for(var i=0;i<ev.results.length;i++)s+=ev.results[i][0].transcript;txt=s;callUI();var el=document.querySelector('#ai-call .cx-txt');if(el)el.textContent='🙋 '+s};
+      r.onerror=function(ev){if(/language|service-not-allowed|network/.test(ev.error)){AI.noSR=true;AI.rec=null;callRecord()}};
+      r.onend=function(){if(AI.rec!==r)return;AI.rec=null;if(!CALL.on)return;if(txt.trim()){setCall('think');aiSend(txt.trim())}else setTimeout(callListen,300)};
+      AI.rec=r;r.start();return}catch(e){AI.noSR=true}}
+    callRecord();
+  }
+  /* recorder with simple silence detection: stops 1.2 s after the boss stops talking */
+  function vadStop(){if(CALL.vt)clearInterval(CALL.vt);CALL.vt=null}
+  function callRecord(){
+    if(!CALL.on)return;
+    if(!navigator.mediaDevices||!window.MediaRecorder){toast('ເຄື່ອງນີ້ອັດສຽງບໍ່ໄດ້');endCall();return}
+    navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}}).then(function(stream){
+      if(!CALL.on){stream.getTracks().forEach(function(t){t.stop()});return}
+      var mt=['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg'].filter(function(t){return MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t)})[0]||'';
+      var rec=new MediaRecorder(stream,mt?{mimeType:mt}:undefined),ch=[],spoke=false,quiet=0,t0=Date.now();
+      var AC=window.AudioContext||window.webkitAudioContext,ac=CALL.ctx||(CALL.ctx=new AC()),src=ac.createMediaStreamSource(stream),an=ac.createAnalyser();an.fftSize=1024;src.connect(an);var buf=new Uint8Array(an.fftSize);
+      try{ac.resume()}catch(e){}
+      CALL.vt=setInterval(function(){an.getByteTimeDomainData(buf);var s=0;for(var i=0;i<buf.length;i++){var v=(buf[i]-128)/128;s+=v*v}var rms=Math.sqrt(s/buf.length);
+        if(rms>0.04){spoke=true;quiet=0}else if(spoke)quiet+=100;
+        if((spoke&&quiet>=1200)||Date.now()-t0>30000||(!spoke&&Date.now()-t0>15000)){vadStop();if(rec.state!=='inactive')rec.stop()}},100);
+      rec.ondataavailable=function(e){if(e.data.size)ch.push(e.data)};
+      rec.onstop=function(){vadStop();try{src.disconnect()}catch(e){}stream.getTracks().forEach(function(t){t.stop()});if(AI.rec===rec)AI.rec=null;if(!CALL.on)return;
+        if(!spoke){setTimeout(callListen,200);return}
+        var type=(rec.mimeType||mt||'audio/webm').split(';')[0],bl=new Blob(ch,{type:type});
+        var mime=type==='audio/mp4'?'audio/m4a':type,fr=new FileReader();fr.onload=function(){setCall('think');aiSend('',{mime:mime,b64:String(fr.result).split(',')[1]})};fr.readAsDataURL(bl)};
+      AI.rec=rec;rec.start(250);
+    }).catch(function(){toast('ອະນຸຍາດໃຫ້ໃຊ້ໄມກ່ອນເຈົ້າ');endCall()});
+  }
 
   function hasSamples(){return!S.clean&&(S.tasks.some(function(t){return t.sample})||S.money.some(function(x){return x.sample})||CH.list.length>0)}
   function clearSamples(quiet){
