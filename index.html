@@ -617,6 +617,16 @@ nav .nb .dot{position:absolute;top:0;right:calc(50% - 16px);min-width:16px;heigh
 
 <p class="demo-tag">ສະບັບທາງເລືອກ ອອກແບບໂດຍ Dear · ຂໍ້ມູນຕົວຢ່າງ · ບັນທຶກໃນ browser ນີ້ເທົ່ານັ້ນ</p>
 <style>
+/* first-run start choice + one-time "remove samples" prompt */
+.startpick{border:0;margin:14px 0 0;padding:0;display:grid;gap:8px;text-align:left}
+.startpick legend{font-weight:600;margin-bottom:6px}
+.startpick label{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:10px 12px;cursor:pointer;min-height:44px}
+.startpick input{margin-top:4px;accent-color:var(--teal);width:18px;height:18px;flex:none}
+.startpick span{font-size:13px;color:var(--muted)}.startpick b{display:block;color:var(--ink);font-size:15px}
+.sask{position:absolute;inset:0;z-index:80;background:rgba(8,16,20,.55);display:flex;align-items:flex-end}
+.sask .box{background:var(--surface);color:var(--ink);width:100%;border-radius:20px 20px 0 0;padding:20px 18px calc(18px + env(safe-area-inset-bottom,0px));display:grid;gap:10px}
+.sask h2{margin:0;font-size:19px}.sask p{margin:0 0 6px;color:var(--muted)}
+.sask .btn{min-height:46px;width:100%}
 /* Installed app: fill the whole phone screen, no demo frame */
 @media (max-width:520px){
   html,body{height:100%;overflow:hidden}
@@ -730,12 +740,16 @@ nav .nb .dot{position:absolute;top:0;right:calc(50% - 16px);min-width:16px;heigh
       <p class="sub">ເລຂາຈະແທນຕົວເອງດ້ວຍຊື່ນີ້</p>
       <div class="big" id="onb-big"></div>
       <div class="field"><label for="o-name">ຊື່ເລຂາ</label><input id="o-name" maxlength="20" autocomplete="off"></div>
-      <div class="field"><label for="o-boss">ເອີ້ນທ່ານວ່າ</label><input id="o-boss" maxlength="20" autocomplete="off" placeholder="Boss"></div>
+      <div class="field"><label for="o-boss">ເອີ້ນທ່ານວ່າ</label><input id="o-boss" maxlength="20" autocomplete="off" placeholder="ເຊັ່ນ: ຊື່ຫຼິ້ນ ຫຼື ນາຍ"></div>
     </div>
     <div id="onb3" hidden>
       <h1 id="onb3-h"></h1>
       <div class="big" id="onb-big3"></div>
       <div class="hello" id="onb-hello"></div>
+      <fieldset class="startpick"><legend>ເລີ່ມແນວໃດ?</legend>
+        <label><input type="radio" name="o-start" value="clean" checked> <span><b>ເລີ່ມໃໝ່ ຫວ່າງເປົ່າ</b>ໃສ່ວຽກ ນັດ ແລະ ຂໍ້ມູນຂອງຕົນເອງ</span></label>
+        <label><input type="radio" name="o-start" value="demo"> <span><b>ເບິ່ງຂໍ້ມູນຕົວຢ່າງກ່ອນ</b>ລຶບອອກໄດ້ພາຍຫຼັງ ໃນໜ້າ "ຂໍ້ມູນຂອງນາຍ"</span></label>
+      </fieldset>
     </div>
     <div class="foot"><button class="btn" type="button" id="o-back" hidden>ກັບຄືນ</button><button class="btn pri" type="button" id="o-next">ຕໍ່ໄປ</button></div>
   </div>
@@ -928,7 +942,7 @@ var LCHAR=(function(){
   if(!S.log)S.log=[];
   function log(kind,icon,title,text,hot){S.log.unshift({kind:kind,icon:icon,title:title,text:text||'',hot:!!hot,ts:Date.now(),read:cur==='s-notif'});S.log=S.log.slice(0,60);save()}
   var H=S.health;
-  if(H.day!==sod()){H.day=sod();H.water=0;H.steps=Math.max(0,new Date().getHours()-6)*430;H.sleepMin=340;H.lastDrink=Date.now();H.sitStart=Date.now();H.sitAlerted=H.waterAlerted=false}
+  if(H.day!==sod()){H.day=sod();H.water=0;H.steps=H.conn?Math.max(0,new Date().getHours()-6)*430:0;if(H.conn)H.sleepMin=340;H.lastDrink=Date.now();H.sitStart=Date.now();H.sitAlerted=H.waterAlerted=false}
 
   function open(){return S.tasks.filter(function(t){return!t.done})}
   function byStart(a,b){return a.start-b.start}
@@ -952,7 +966,7 @@ var LCHAR=(function(){
   var hr=72,hist=[],spike=0,highRun=0,lastHr=0;
   function energy(){
     var s=80,why=[];
-    var def=Math.max(0,420-H.sleepMin)/60;if(def>0){s-=Math.round(def*12);why.push('ນອນໜ້ອຍ')}
+    var def=H.conn?Math.max(0,420-H.sleepMin)/60:0;if(def>0){s-=Math.round(def*12);why.push('ນອນໜ້ອຍ')}
     var sit=(Date.now()-H.sitStart)/MIN;if(sit>=60){s-=10;why.push('ນັ່ງດົນ')}
     var exp=Math.max(0,Math.min(8,Math.floor((new Date().getHours()-7)/1.5)));if(H.water<exp-1){s-=8;why.push('ດື່ມນ້ຳໜ້ອຍ')}
     if(hr>110){s-=15;why.push('ຫົວໃຈເຕັ້ນສູງ')}
@@ -996,7 +1010,7 @@ var LCHAR=(function(){
     var ov=overdue();
     if(ov.length)h+='<div class="nudge hot"><div class="tx"><b>ມີ '+ov.length+' ວຽກກາຍເວລາ</b>'+esc(ov[0].title)+(ov.length>1?' ແລະ ອື່ນໆ':'')+'<div class="acts"><button class="btn sm" data-q="done" data-id="'+ov[0].id+'">ເຮັດແລ້ວ</button><button class="btn sm" data-q="tomorrow" data-id="'+ov[0].id+'">ຍ້າຍໄປມື້ອື່ນ</button></div></div></div>';
     var late=open().filter(function(t){return t.start>=at(sod(),18)&&t.start<sod()+DAY});
-    if(H.sleepMin<360&&late.length&&!H.lateHandled)h+='<div class="nudge"><div class="tx"><b>😴 ຄືນກ່ອນນອນ '+dur(H.sleepMin*MIN)+'</b>ມີ '+late.length+' ນັດຫຼັງ 18:00. ຍ້າຍໄປມື້ອື່ນ ເພື່ອໄດ້ພັກໄວບໍ່?<div class="acts"><button class="btn sm" id="move-late">ຍ້າຍໄປມື້ອື່ນ</button><button class="btn sm" id="keep-late">ບໍ່ຕ້ອງ</button></div></div></div>';
+    if(H.conn&&H.sleepMin<360&&late.length&&!H.lateHandled)h+='<div class="nudge"><div class="tx"><b>😴 ຄືນກ່ອນນອນ '+dur(H.sleepMin*MIN)+'</b>ມີ '+late.length+' ນັດຫຼັງ 18:00. ຍ້າຍໄປມື້ອື່ນ ເພື່ອໄດ້ພັກໄວບໍ່?<div class="acts"><button class="btn sm" id="move-late">ຍ້າຍໄປມື້ອື່ນ</button><button class="btn sm" id="keep-late">ບໍ່ຕ້ອງ</button></div></div></div>';
     var ha=H.alerts.filter(function(a){return!a.read&&a.type!=='sleep'})[0];
     if(ha)h+='<div class="nudge'+(ha.type==='hr'?' hot':'')+'"><div class="tx"><b>'+ha.icon+' ສຸຂະພາບ</b>'+esc(ha.text)+'<div class="acts">'+(ha.type==='sit'?'<button class="btn sm" data-h="stand">ລຸກແລ້ວ</button>':'')+(ha.type==='water'?'<button class="btn sm" data-h="drink">ດື່ມແລ້ວ</button>':'')+'<button class="btn sm" data-h="read">ປິດ</button></div></div></div>';
     // timeline
@@ -1038,7 +1052,7 @@ var LCHAR=(function(){
     var pts=hist.length>1?hist.map(function(v,i){return(i*100/(hist.length-1)).toFixed(1)+','+(28-(Math.min(140,Math.max(50,v))-50)/90*26-1).toFixed(1)}).join(' '):'';
     var h='<div class="hcard"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" fill="none" stroke="var(--line)" stroke-width="3.5"/><circle cx="18" cy="18" r="15" fill="none" stroke="'+r.col+'" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="'+r.dash+'" stroke-dashoffset="'+r.off+'" transform="rotate(-90 18 18)"/><text x="18" y="21" text-anchor="middle" font-size="10" font-weight="700" fill="var(--ink)" font-family="Space Grotesk">'+e.s+'</text></svg><div class="tx"><b>ພະລັງງານມື້ນີ້: '+e.label+'</b>'+(e.why.length?'ສາເຫດ: '+e.why.join(', ')+'. ':'ທຸກຢ່າງດີ. ')+''+N()+' ໃຊ້ຄະແນນນີ້ ເພື່ອແນະນຳການຈັດນັດ.</div></div>';
     h+='<div class="hgrid"><div class="hm'+(hr>110?' bad':'')+'"><div class="k">❤ ຫົວໃຈ</div><div class="v">'+(H.conn?hr:'--')+' <small>ຄັ້ງ/ນາທີ</small></div><svg viewBox="0 0 100 28" preserveAspectRatio="none" style="width:100%;height:24px"><polyline fill="none" stroke="var(--coral)" stroke-width="1.5" points="'+pts+'"/></svg></div>'+
-      '<div class="hm'+(H.sleepMin<360?' bad':'')+'"><div class="k">😴 ນອນ</div><div class="v">'+dur(H.sleepMin*MIN)+'</div></div>'+
+      '<div class="hm'+(H.conn&&H.sleepMin<360?' bad':'')+'"><div class="k">😴 ນອນ</div><div class="v">'+(H.conn?dur(H.sleepMin*MIN):'--')+'</div></div>'+
       '<div class="hm'+(sit>=60?' bad':'')+'"><div class="k">🪑 ນັ່ງຕໍ່ເນື່ອງ</div><div class="v">'+sit+' <small>ນາທີ</small></div></div>'+
       '<div class="hm"><div class="k">👣 ກ້າວ · 💧 ນ້ຳ</div><div class="v">'+H.steps.toLocaleString('en-US')+' <small>· '+H.water+'/'+wGoal()+' ຈອກ</small></div><button class="btn sm" data-h="drink">+ ດື່ມນ້ຳ</button></div></div>';
     h+='<h2>ແຈ້ງເຕືອນສຸຂະພາບ</h2>';
@@ -1173,12 +1187,12 @@ var LCHAR=(function(){
   /* ---------- health sim ---------- */
   function halert(type,icon,text){log('health',icon,'ສຸຂະພາບ',text,type==='hr');H.alerts.unshift({type:type,icon:icon,text:text,ts:Date.now(),read:cur==='s-health'});H.alerts=H.alerts.slice(0,30);save();if(type!=='hr'){beep();toast(icon+' '+text)}render();if(cur==='s-today'&&!st.busy&&$('cpanel').hidden)goRoom('nurse',{act:'wave',hold:6000,say:'<b>'+esc(N())+'</b>: '+esc(S.name)+' ມາຫ້ອງພະຍາບານແດ່ '+icon+' '+esc(text)})}
   function htick(){
-    if(!H.conn)return;var n=Date.now();
+    var n=Date.now();if(H.conn){
     if(spike>0){spike--;hr=118+Math.round(Math.random()*14)}else{hr=hr>95?72:Math.max(60,Math.min(88,hr+Math.round((Math.random()-.5)*6)))}
     hist.push(hr);if(hist.length>40)hist.shift();
     if(Math.random()<.15)H.steps+=Math.round(Math.random()*12);
     highRun=hr>110?highRun+1:0;
-    if(highRun>=2&&n-lastHr>10*MIN){lastHr=n;var tx='ຫົວໃຈເຕັ້ນ '+hr+' ຄັ້ງ/ນາທີ ຂະນະພັກ. ນັ່ງພັກ ຫາຍໃຈຊ້າໆ';halert('hr','❤',tx);unlockAudio();ring({title:tx,start:n,place:'',health:true})}
+    if(highRun>=2&&n-lastHr>10*MIN){lastHr=n;var tx='ຫົວໃຈເຕັ້ນ '+hr+' ຄັ້ງ/ນາທີ ຂະນະພັກ. ນັ່ງພັກ ຫາຍໃຈຊ້າໆ';halert('hr','❤',tx);unlockAudio();ring({title:tx,start:n,place:'',health:true})}}
     if((n-H.sitStart)/MIN>=60&&!H.sitAlerted){H.sitAlerted=true;halert('sit','🪑','ນັ່ງມາ '+Math.floor((n-H.sitStart)/MIN)+' ນາທີແລ້ວ. ລຸກຍ່າງ 3 ຫາ 5 ນາທີ')}
     if((n-H.lastDrink)/MIN>=120&&!H.waterAlerted){H.waterAlerted=true;halert('water','💧','ບໍ່ໄດ້ດື່ມນ້ຳມາ 2 ຊົ່ວໂມງ. ດື່ມນ້ຳ 1 ຈອກ')}
     if(cur==='s-today'&&st.room==='nurse')dyn();
@@ -1330,7 +1344,7 @@ var LCHAR=(function(){
       {id:uid(),type:'out',amt:900000,note:'ຄ່າເຊົ່າຫ້ອງການ',cat:'ຫ້ອງການ',ts:TS(1,9),sample:true},
       {id:uid(),type:'in',amt:2500000,note:'ຄ່າທີ່ປຶກສາ ຄລິນິກ',cat:'ຄລິນິກ',ts:TS(0,9),sample:true}
     ]}
-  if(!S.demoCf){S.demoCf=1;var ref=S.tasks.filter(function(t){return t.sample&&!t.done&&t.start>Date.now()&&/ປະຊຸມ/.test(t.title)})[0];if(ref)S.tasks.push({id:uid(),title:'ໂທຄຸຍກັບຜູ້ຮັບເໝົາ EIA',start:ref.start+30*MIN,dur:30,lead:10,place:'',repeat:'',urgent:false,sample:true,src:'Google Calendar'})}
+  if(!S.demoCf&&!S.clean){S.demoCf=1;var ref=S.tasks.filter(function(t){return t.sample&&!t.done&&t.start>Date.now()&&/ປະຊຸມ/.test(t.title)})[0];if(ref)S.tasks.push({id:uid(),title:'ໂທຄຸຍກັບຜູ້ຮັບເໝົາ EIA',start:ref.start+30*MIN,dur:30,lead:10,place:'',repeat:'',urgent:false,sample:true,src:'Google Calendar'})}
   var CATS=['ຄ່າທີ່ປຶກສາ','ຄ່າແປ','ຄລິນິກ','ອາຫານ','ເດີນທາງ','ຫ້ອງການ','ອື່ນໆ'];
   function front(x,w,svg){return'<div class="front" style="left:calc('+x+'% - '+(w/2)+'px);width:'+w+'px">'+svg+'</div>'}
   function curAct(){return st.room==='office'?SPOTS[st.at].act:ROOMS[st.room].act}
@@ -1546,7 +1560,7 @@ var LCHAR=(function(){
     var e=energy(),r=ringSvg(e.s),sit=Math.floor((Date.now()-H.sitStart)/MIN);
     var h=rhead('🩺','ຫ້ອງພະຍາບານ','ຂໍ້ມູນຈາກສາຍແຂນ ຫຼື ໂມງ (ຈຳລອງ)');
     h+='<div class="hcard"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" fill="none" stroke="var(--line)" stroke-width="3.5"/><circle cx="18" cy="18" r="15" fill="none" stroke="'+r.col+'" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="'+r.dash+'" stroke-dashoffset="'+r.off+'" transform="rotate(-90 18 18)"/><text x="18" y="21" text-anchor="middle" font-size="10" font-weight="700" fill="var(--ink)" font-family="Space Grotesk">'+e.s+'</text></svg><div class="tx"><b>ພະລັງງານ: '+e.label+'</b>'+(e.why.length?'ສາເຫດ: '+e.why.join(', '):'ທຸກຢ່າງດີ')+'</div></div>';
-    h+='<div class="hgrid"><div class="hm'+(hr>110?' bad':'')+'"><div class="k">❤ ຫົວໃຈ</div><div class="v">'+(H.conn?hr:'--')+' <small>ຄັ້ງ/ນາທີ</small></div></div><div class="hm'+(H.sleepMin<360?' bad':'')+'"><div class="k">😴 ນອນ</div><div class="v">'+dur(H.sleepMin*MIN)+'</div></div><div class="hm'+(sit>=60?' bad':'')+'"><div class="k">🪑 ນັ່ງຕໍ່ເນື່ອງ</div><div class="v">'+sit+' <small>ນາທີ</small></div></div><div class="hm"><div class="k">💧 ນ້ຳ · 👣 ກ້າວ</div><div class="v">'+H.water+'<small>/'+wGoal()+' · '+H.steps.toLocaleString('en-US')+'</small></div></div></div>';
+    h+='<div class="hgrid"><div class="hm'+(hr>110?' bad':'')+'"><div class="k">❤ ຫົວໃຈ</div><div class="v">'+(H.conn?hr:'--')+' <small>ຄັ້ງ/ນາທີ</small></div></div><div class="hm'+(H.conn&&H.sleepMin<360?' bad':'')+'"><div class="k">😴 ນອນ</div><div class="v">'+(H.conn?dur(H.sleepMin*MIN):'--')+'</div></div><div class="hm'+(sit>=60?' bad':'')+'"><div class="k">🪑 ນັ່ງຕໍ່ເນື່ອງ</div><div class="v">'+sit+' <small>ນາທີ</small></div></div><div class="hm"><div class="k">💧 ນ້ຳ · 👣 ກ້າວ</div><div class="v">'+H.water+'<small>/'+wGoal()+' · '+H.steps.toLocaleString('en-US')+'</small></div></div></div>';
     h+='<div class="acts2"><button class="btn pri" type="button" data-r="check">🩺 ໃຫ້ '+esc(N())+' ກວດສຸຂະພາບ</button><button class="btn" type="button" data-h="drink">💧 ດື່ມນ້ຳແລ້ວ</button><button class="btn" type="button" data-h="stand">🚶 ລຸກຍ່າງແລ້ວ</button></div>';
     var M=me(),mp=[M.allergy&&'⚠️ ແພ້: '+esc(M.allergy),M.cond&&'🩺 ໂລກປະຈຳຕົວ: '+esc(M.cond),M.meds.length&&'💊 ຢາ: '+M.meds.map(function(x){return esc(x.n)+(x.t?' '+x.t:'')}).join(', ')].filter(Boolean);
     h+=mp.length?'<div class="prefs">'+mp.map(function(x){return'<span>'+x+'</span>'}).join('')+'</div>':'<div class="prefs">ຍັງບໍ່ມີຂໍ້ມູນແພ້ ແລະ ຢາ · <button class="lnk" type="button" data-gome="1">ຕື່ມຂໍ້ມູນ</button></div>';
@@ -1590,7 +1604,7 @@ var LCHAR=(function(){
     var tok=st.tok;st.busy=true;top();setAct('idle clip');$('stage').classList.add('scan');
     var e=energy(),sit=Math.floor((Date.now()-H.sitStart)/MIN),nm=nmB(),boss=esc(S.name);
     var L=[nm+' ກຳລັງກວດສຸຂະພາບ '+boss+'… 🩺',
-      '😴 ນອນ '+dur(H.sleepMin*MIN)+(H.sleepMin<420?' · ໜ້ອຍກວ່າ 7 ຊົ່ວໂມງ':' · ພຽງພໍ'),
+      (H.conn?'😴 ນອນ '+dur(H.sleepMin*MIN)+(H.sleepMin<420?' · ໜ້ອຍກວ່າ 7 ຊົ່ວໂມງ':' · ພຽງພໍ'):'😴 ນອນ -- (ຍັງບໍ່ໄດ້ເຊື່ອມໂມງ)'),
       '❤ ຫົວໃຈ '+(H.conn?hr:'--')+' ຄັ້ງ/ນາທີ'+(hr>100?' · ສູງ ຄວນນັ່ງພັກ':' · ຢູ່ໃນຊ່ວງພັກຜ່ອນ'),
       '🪑 ນັ່ງ '+sit+' ນາທີ · 💧 ນ້ຳ '+H.water+'/'+wGoal()+' ຈອກ',
       nm+' ແນະນຳ: '+(e.s<55?'ພັກ 10 ນາທີ ດື່ມນ້ຳ ແລະ ເລື່ອນນັດທີ່ບໍ່ດ່ວນ':sit>=60?'ລຸກຍ່າງ 5 ນາທີ ແລ້ວຄ່ອຍເຮັດວຽກຕໍ່':H.water<4?'ດື່ມນ້ຳເພີ່ມ 1 ຈອກ':'ຮັກສາແບບນີ້ໄວ້ ລຸກຍ່າງທຸກຊົ່ວໂມງ')];
@@ -1743,7 +1757,7 @@ var LCHAR=(function(){
     if(ov.length)out.push(seg('⏰','ວຽກກາຍເວລາ '+ov.length+' ວຽກ',ov.slice(0,3).map(function(t){return esc(t.title)}).join(' · '),'ມີ '+ov.length+' ວຽກ ທີ່ກາຍເວລາແລ້ວ ເຊັ່ນ '+ov.slice(0,2).map(function(t){return t.title}).join(' ກັບ ')+'. ຈະໃຫ້ຍ້າຍໄປມື້ອື່ນ ກໍບອກ '+nm+' ໄດ້ເລີຍເຈົ້າ.',{hot:true}));
     var wb=S.bookings.filter(function(b){return b.status==='wait'});
     if(wb.length)out.push(seg('🧾','ການຈອງລໍຢືນຢັນ',wb.map(function(b){return BT[b.type][0]+' '+esc(b.to)}).join(' · '),'ມີ '+wb.length+' ການຈອງ ທີ່ລໍຖ້າ '+boss+' ຢືນຢັນ ຢູ່ມຸມ Booking ເຈົ້າ.'));
-    if(H.sleepMin<420||e.s<55)out.push(seg('😴','ສຸຂະພາບ','ນອນ '+dur(H.sleepMin*MIN)+' · ພະລັງງານ '+e.s+' ('+e.label+')','ຄືນກ່ອນ '+boss+' ນອນພຽງ '+Math.floor(H.sleepMin/60)+' ຊົ່ວໂມງ'+(H.sleepMin%60?' '+(H.sleepMin%60)+' ນາທີ':'')+'. ພະລັງງານ '+e.label+'. ມື້ນີ້ຢ່າຮັບນັດແລງເກີນໄປເດີ້ເຈົ້າ, ແລະ ດື່ມນ້ຳໃຫ້ພຽງພໍ.'));
+    if(H.conn&&(H.sleepMin<420||e.s<55))out.push(seg('😴','ສຸຂະພາບ','ນອນ '+dur(H.sleepMin*MIN)+' · ພະລັງງານ '+e.s+' ('+e.label+')','ຄືນກ່ອນ '+boss+' ນອນພຽງ '+Math.floor(H.sleepMin/60)+' ຊົ່ວໂມງ'+(H.sleepMin%60?' '+(H.sleepMin%60)+' ນາທີ':'')+'. ພະລັງງານ '+e.label+'. ມື້ນີ້ຢ່າຮັບນັດແລງເກີນໄປເດີ້ເຈົ້າ, ແລະ ດື່ມນ້ຳໃຫ້ພຽງພໍ.'));
     if(m.i||m.o)out.push(seg('🏦','ການເງິນເດືອນນີ້','ຮັບ '+fmt(m.i)+' · ຈ່າຍ '+fmt(m.o)+' ກີບ',m.o>m.i?'ເດືອນນີ້ ຈ່າຍຫຼາຍກວ່າຮັບ '+fmt(m.o-m.i)+' ກີບ ແລ້ວເຈົ້າ. ລະວັງລາຍຈ່າຍແດ່ເດີ້.':'ເດືອນນີ້ ຍັງຮັບຫຼາຍກວ່າຈ່າຍ '+fmt(m.i-m.o)+' ກີບ ເຈົ້າ. ດີຫຼາຍ.'));
     var fi=insights();if(fi.length)out.push(seg('💬','ຈາກແຊັດ '+fi.length+' ເລື່ອງ','<ul>'+fi.map(function(x){return'<li>'+esc(x.title)+'</li>'}).join('')+'</ul>','ຈາກແຊັດ ມີ '+fi.length+' ເລື່ອງທີ່ຄວນຮູ້. '+fi.slice(0,3).map(function(x){return x.title}).join('. ')+'. ລາຍລະອຽດຢູ່ຫ້ອງເພື່ອນຝູງເຈົ້າ.',{hot:fi.some(function(x){return x.hot})}));
     out.push(seg('🎤','ຈົບລາຍງານ','ມີຫຍັງຢາກຖາມ ກົດ ✋ ຖາມ ໄດ້ເລີຍ','ລາຍງານມີພຽງເທົ່ານີ້ເຈົ້າ. '+boss+' ມີຫຍັງຢາກຖາມ '+nm+' ບໍ່ເຈົ້າ?'));
@@ -1789,7 +1803,7 @@ var LCHAR=(function(){
     else if(/(ຕໍ່ໄປ|ຖັດໄປ)/.test(low)){var nx=open().filter(function(t){return!t.test&&t.start>Date.now()}).sort(byStart)[0];r=nx?{h:dayLabel(nx.start)+' '+hm(nx.start)+' '+nx.title,t:'ວຽກຕໍ່ໄປ ແມ່ນ '+nx.title+' '+dayWord(nx.start)+' '+sayTime(nx.start)+' ເຈົ້າ.'}:{h:'ບໍ່ມີ',t:'ບໍ່ມີວຽກຕໍ່ໄປແລ້ວເຈົ້າ.'}}
     else if(/(ມື້ນີ້|ຕອນນີ້|ດຽວນີ້)/.test(low)){var td=todayList();r={h:td.length?L(td):'ບໍ່ມີວຽກຄ້າງ',t:td.length?'ມື້ນີ້ ເຫຼືອ '+td.length+' ວຽກເຈົ້າ. '+T(td):'ມື້ນີ້ ບໍ່ມີວຽກຄ້າງແລ້ວເຈົ້າ.'}}
     else if(/(ເງິນ|ລາຍຮັບ|ລາຍຈ່າຍ|ຍອດ|ກີບ)/.test(low)){var m=monthSum();r={h:'ຮັບ '+fmt(m.i)+' · ຈ່າຍ '+fmt(m.o)+' · ຄົງເຫຼືອ '+fmt(m.i-m.o)+' ກີບ',t:'ເດືອນນີ້ ຮັບ '+fmt(m.i)+' ກີບ, ຈ່າຍ '+fmt(m.o)+' ກີບ, ຄົງເຫຼືອ '+fmt(m.i-m.o)+' ກີບ ເຈົ້າ.'}}
-    else if(/(ສຸຂະພາບ|ເມື່ອຍ|ນອນ|ຫົວໃຈ|ນ້ຳ|ພະລັງ)/.test(low)){var e=energy();r={h:'ພະລັງງານ '+e.s+' ('+e.label+') · ນອນ '+dur(H.sleepMin*MIN)+' · ນ້ຳ '+H.water+'/'+wGoal(),t:'ພະລັງງານ '+e.label+' ເຈົ້າ. '+(e.why.length?'ເພາະ '+e.why.join(', ')+'. ':'')+'ດື່ມນ້ຳແລ້ວ '+H.water+' ຈອກ.'}}
+    else if(/(ສຸຂະພາບ|ເມື່ອຍ|ນອນ|ຫົວໃຈ|ນ້ຳ|ພະລັງ)/.test(low)){var e=energy();r={h:'ພະລັງງານ '+e.s+' ('+e.label+')'+(H.conn?' · ນອນ '+dur(H.sleepMin*MIN):'')+' · ນ້ຳ '+H.water+'/'+wGoal(),t:'ພະລັງງານ '+e.label+' ເຈົ້າ. '+(e.why.length?'ເພາະ '+e.why.join(', ')+'. ':'')+'ດື່ມນ້ຳແລ້ວ '+H.water+' ຈອກ.'}}
     else if(/(ຈອງ|ປີ້|ຍົນ|ໂຮງແຮມ|ລົດ)/.test(low)){var bs=S.bookings.filter(function(b){return b.status!=='no'});r={h:bs.length?bs.map(function(b){return BT[b.type][0]+' '+esc(b.to)+' · '+(b.status==='ok'?'ຢືນຢັນແລ້ວ':'ລໍຢືນຢັນ')}).join('<br>'):'ຍັງບໍ່ມີ',t:bs.length?'ມີ '+bs.length+' ການຈອງເຈົ້າ. '+bs.map(function(b){return BT[b.type][1]+' '+b.to+(b.status==='ok'?' ຢືນຢັນແລ້ວ':' ລໍຢືນຢັນ')}).join('. '):'ຍັງບໍ່ມີການຈອງເຈົ້າ.'}}
     else if(/ດ່ວນ/.test(low)){var u=open().filter(function(t){return t.urgent&&!t.test}).sort(byStart);r={h:u.length?L(u):'ບໍ່ມີ',t:u.length?'ວຽກດ່ວນ ມີ '+u.length+' ວຽກ. '+u.map(function(t){return t.title+' '+dayWord(t.start)}).join('. '):'ບໍ່ມີວຽກດ່ວນເຈົ້າ.'}}
     else if(/(ກາຍ|ຄ້າງ|ລືມ)/.test(low)){var o=overdue().filter(function(t){return!t.test});r={h:o.length?o.map(function(t){return esc(t.title)}).join(' · '):'ບໍ່ມີ',t:o.length?'ມີ '+o.length+' ວຽກກາຍເວລາ. '+o.map(function(t){return t.title}).join('. '):'ບໍ່ມີວຽກກາຍເວລາເຈົ້າ.'}}
@@ -1864,7 +1878,7 @@ var LCHAR=(function(){
   }
   if(!S.chats)S.chats=seedChats();
   var CH=S.chats;
-  if(!CH.list.some(function(c){return c.id==='trans'})){(function(){var n=Date.now();CH.list.splice(4,0,{id:'trans',app:'msg',name:'ລູກຄ້າ ງານແປ',msgs:[{f:'ລູກຄ້າ',t:'ໄດ້ຮັບເອກະສານແປແລ້ວ ຂອບໃຈຫຼາຍໆເດີ້',ts:n-30*HOUR},{f:'ລູກຄ້າ',t:'ໂອນຄ່າແປ 1,200,000 ກີບ ແລ້ວເດີ້ ກວດເບິ່ງແດ່ 🙏',ts:n-4*HOUR}],unread:2})})();save()}
+  if(!S.clean&&!CH.list.some(function(c){return c.id==='trans'})){(function(){var n=Date.now();CH.list.splice(4,0,{id:'trans',app:'msg',name:'ລູກຄ້າ ງານແປ',msgs:[{f:'ລູກຄ້າ',t:'ໄດ້ຮັບເອກະສານແປແລ້ວ ຂອບໃຈຫຼາຍໆເດີ້',ts:n-30*HOUR},{f:'ລູກຄ້າ',t:'ໂອນຄ່າແປ 1,200,000 ກີບ ແລ້ວເດີ້ ກວດເບິ່ງແດ່ 🙏',ts:n-4*HOUR}],unread:2})})();save()}
   function mt(m){return String(m.t).replace('{B}',S.name)}
   function chat(id){return CH.list.filter(function(c){return c.id===id})[0]}
   var FRIENDS=SVG0+
@@ -1923,7 +1937,7 @@ var LCHAR=(function(){
     out.push({id:'fam',chat:'fam',kind:'reply',title:'ແມ່ຖາມວ່າ ທ້າຍອາທິດນີ້ກັບບ້ານບໍ່',html:'ຍັງບໍ່ໄດ້ຕອບ',text:'ແມ່ຖາມວ່າ ທ້າຍອາທິດນີ້ '+boss+' ກັບບ້ານບໍ່ເຈົ້າ. ຢ່າລືມຕອບແມ່ເດີ້.',acts:[['draft','✍️ ຮ່າງຄຳຕອບ']]});
     out.forEach(function(x){var c=chat(x.chat),v=c&&(vipOf(c.name)||c.msgs.map(function(m){return vipOf(m.f)}).filter(Boolean)[0]);if(v){x.hot=true;x.vip=v;x.title='⭐ '+x.title;x.text='ເລື່ອງຈາກຄົນສຳຄັນ. '+x.text}});
     out.sort(function(a,b){return(b.vip?1:0)-(a.vip?1:0)});
-    return out.filter(function(x){return!CH.st[x.id]});
+    return out.filter(function(x){return chat(x.chat)&&!CH.st[x.id]});
   }
   var DRAFT={bni_go:'ໄປເດີ້ +1 🎾',bni_nogo:'ຂໍອະໄພເດີ້ ເທື່ອນີ້ໄປບໍ່ໄດ້ ເທື່ອໜ້າໄປແນ່ນອນ 🙏',client:'ສະບາຍດີເຈົ້າ ຂໍອະໄພທີ່ຕອບຊ້າ. ຈະສົ່ງໃບສະເໜີລາຄາໃຫ້ພາຍໃນມື້ອື່ນເຈົ້າ 🙏',party_go:'ໄປໆ ສຸກສັນວັນເກີດລ່ວງໜ້າເດີ້ 🎂',party_nogo:'ສຸກສັນວັນເກີດເດີ້ ເທື່ອນີ້ໄປບໍ່ທັນ ຂໍອະໄພ 🙏',fam:'ກັບເຈົ້າແມ່ 😊',trans:'ໄດ້ຮັບແລ້ວເຈົ້າ ຂອບໃຈຫຼາຍໆ ມີງານແປອີກ ບອກໄດ້ເລີຍເດີ້ 🙏'};
   var fstate={tab:'all',open:null};
@@ -2197,7 +2211,7 @@ var LCHAR=(function(){
   function mf(id,label,val,ph,type,full,hint){return'<div class="field'+(full?' full':'')+'"><label for="'+id+'">'+label+'</label><input id="'+id+'" type="'+(type||'text')+'" value="'+esc(val==null?'':val)+'" placeholder="'+esc(ph||'')+'" autocomplete="off"'+(type==='tel'?' inputmode="tel"':'')+'>'+(hint?'<small>'+hint+'</small>':'')+'</div>'}
   function msel(id,label,val,opts){return'<div class="field"><label for="'+id+'">'+label+'</label><select id="'+id+'">'+opts.map(function(o){return'<option value="'+esc(o[0])+'"'+(String(o[0])===String(val)?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select></div>'}
   function use(t){return'<p class="use">💡 '+t+'</p>'}
-  var meDel=false;
+  var meDel=false,clrDel=false;
   function renderMe(){
     var m=me(),sc=meScore(),nm=esc(N()),boss=esc(S.name);
     var h='<div class="mehead"><div class="ring2" style="--p:'+sc+'"><b>'+sc+'%</b></div><div><b>ຂໍ້ມູນຂອງ '+boss+'</b><span>ຍິ່ງຕື່ມຫຼາຍ '+nm+' ຍິ່ງເຮັດວຽກເຂົ້າກັບ '+boss+' ໄດ້ດີ</span></div></div>';
@@ -2221,6 +2235,7 @@ var LCHAR=(function(){
       '<div class="rform" style="margin-top:8px">'+mf('me-emgn','ຕິດຕໍ່ສຸກເສີນ: ຊື່',m.emg.n,'')+mf('me-emgr','ຄວາມສຳພັນ',m.emg.r,'ເຊັ່ນ ພັນລະຍາ')+mf('me-emgp','ເບີໂທ',m.emg.p,'','tel')+'</div>'+use('ເປັນຂໍ້ມູນຂອງຄົນອື່ນ: ໃສ່ສະເພາະເມື່ອເຂົາເຈົ້າຍິນຍອມ')+'</fieldset>';
     h+='<fieldset><legend>💰 ເງິນ</legend><div class="rform">'+mf('me-budget','ງົບລາຍຈ່າຍ ຕໍ່ເດືອນ (ກີບ)',m.budget?fmt(m.budget):'','ເຊັ່ນ 10 ລ້ານ')+'</div>'+use('Mini Bank ຈະບອກວ່າໃຊ້ໄປຈັກ % ແລ້ວ ແລະ ເຕືອນເມື່ອໃກ້ເກີນ')+'</fieldset>';
     h+='<div id="me-err" class="me-err" role="alert" hidden></div><button class="btn pri full" type="submit">💾 ບັນທຶກຂໍ້ມູນ</button></form>';
+    if(hasSamples())h+='<button class="btn sm" type="button" data-me="clrs" style="margin-top:14px;margin-right:8px">'+(clrDel?'ກົດອີກເທື່ອ ເພື່ອລຶບຕົວຢ່າງແທ້':'🧹 ລຶບຂໍ້ມູນຕົວຢ່າງທັງໝົດ')+'</button>';
     h+='<button class="btn sm danger" type="button" data-me="del" style="margin-top:14px">'+(meDel?'ກົດອີກເທື່ອ ເພື່ອລຶບແທ້':'🗑 ລຶບຂໍ້ມູນສ່ວນຕົວທັງໝົດ')+'</button>';
     $('s-me').innerHTML=h;
   }
@@ -2231,6 +2246,7 @@ var LCHAR=(function(){
     if(k==='addmed')$('me-meds').insertAdjacentHTML('beforeend',medRow({n:'',t:''}));
     if(k==='addvip')$('me-vips').insertAdjacentHTML('beforeend',vipRow({n:'',r:''}));
     if(k==='rm')b.parentNode.remove();
+    if(k==='clrs'){if(!clrDel){clrDel=true;renderMe();setTimeout(function(){if(clrDel){clrDel=false;if(cur==='s-me')renderMe()}},5000);return}clrDel=false;clearSamples();renderMe();return}
     if(k==='del'){if(!meDel){meDel=true;renderMe();setTimeout(function(){if(meDel){meDel=false;if(cur==='s-me')renderMe()}},5000);return}
       meDel=false;S.me=meDef();save();log('me','🗑','ລຶບຂໍ້ມູນສ່ວນຕົວແລ້ວ','');toast('ລຶບຂໍ້ມູນສ່ວນຕົວແລ້ວ');renderMe();renderChrome()}
   });
@@ -2300,7 +2316,7 @@ var LCHAR=(function(){
     if(ob.step===2){
       $('onb-big').innerHTML='<div class="sec idle wave" style="position:static;margin:0;width:110px;height:230px"><div class="flip">'+LCHAR.svg(c,'full')+'</div></div>';
       if(!$('o-name').value||$('o-name').dataset.auto==='1'){$('o-name').value=(S.persona&&S.persona.id===c.id&&S.persona.name)||c.name;$('o-name').dataset.auto='1'}
-      if(!$('o-boss').value)$('o-boss').value=S.name||'Boss';
+      if(!$('o-boss').value&&S.name&&S.name!=='Boss')$('o-boss').value=S.name;
     }
     if(ob.step===3){
       var nm=$('o-name').value.trim()||c.name,boss=$('o-boss').value.trim()||'Boss';
@@ -2317,14 +2333,28 @@ var LCHAR=(function(){
     if(ob.step===1&&!ob.id)return;
     if(ob.step<3){ob.step++;showStep();return}
     var c=LCHAR.get(ob.id);
-    S.persona={id:c.id,name:$('o-name').value.trim()||c.name};S.name=$('o-boss').value.trim()||'Boss';save();
-    $('onb').hidden=true;applyPersona();render();
+    S.persona={id:c.id,name:$('o-name').value.trim()||c.name};S.name=$('o-boss').value.trim()||'Boss';S.sampleAsk=1;
+    var clean=(document.querySelector('input[name=o-start]:checked')||{}).value!=='demo';if(clean)clearSamples(true);save();
+    $('onb').hidden=true;applyPersona();render();if(clean){go('s-me');toast('ເລີ່ມຈາກໃສ່ຂໍ້ມູນຂອງທ່ານກ່ອນເດີ້')}
     log('persona','👋',N()+' ເລີ່ມວຽກແລ້ວ','ເລຂາຄົນໃໝ່ຂອງ '+S.name);
     toast(N()+' ພ້ອມເຮັດວຽກແລ້ວເຈົ້າ');
   };
   setInterval(clock,30000);
 
-  applyPersona();if(!S.persona)openOnb(1);
+  function hasSamples(){return!S.clean&&(S.tasks.some(function(t){return t.sample})||S.money.some(function(x){return x.sample})||CH.list.length>0)}
+  function clearSamples(quiet){
+    S.tasks=S.tasks.filter(function(t){return!t.sample});S.money=S.money.filter(function(x){return!x.sample});
+    CH.list=[];CH.st={};CH.drafts={};S.log=[];S.demoCf=1;S.clean=true;S.sampleAsk=1;
+    H.conn=false;H.steps=0;H.water=0;H.alerts=[];H.lastDrink=Date.now();H.sitStart=Date.now();
+    save();render();renderChrome();if(!quiet)toast('ລຶບຂໍ້ມູນຕົວຢ່າງແລ້ວ. ເລີ່ມໃສ່ຂອງຈິງໄດ້ເລີຍ');
+  }
+  function askSamples(){
+    var d=document.createElement('div');d.className='sask';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-labelledby','sask-h');
+    d.innerHTML='<div class="box"><h2 id="sask-h">ເລີ່ມໃຊ້ຂອງຈິງບໍ່?</h2><p>ຕອນນີ້ແອັບມີ <b>ຂໍ້ມູນຕົວຢ່າງ</b> (ວຽກ, ເງິນ, ແຊັດ, ສຸຂະພາບ) ທີ່ໃສ່ໄວ້ໃຫ້ເບິ່ງ. ລຶບອອກ ແລ້ວເລີ່ມໃສ່ຂໍ້ມູນຂອງທ່ານເອງໄດ້ເລີຍ.</p><button class="btn pri" type="button" data-sa="clean">🧹 ລຶບຕົວຢ່າງ ເລີ່ມຂອງຈິງ</button><button class="btn" type="button" data-sa="keep">ເກັບໄວ້ເບິ່ງກ່ອນ</button></div>';
+    document.querySelector('.phone').appendChild(d);
+    d.addEventListener('click',function(e){var b=e.target.closest('[data-sa]');if(!b)return;S.sampleAsk=1;save();d.remove();if(b.dataset.sa==='clean'){clearSamples();go('s-me')}});
+  }
+  applyPersona();if(!S.persona)openOnb(1);else if(!S.sampleAsk&&hasSamples())askSamples();
   save();render();setInterval(tick,1000);setInterval(htick,3000);setInterval(function(){if(cur!=='s-health'&&$('cpanel').hidden&&$('act-sheet').hidden)render()},30000);
 })();
 </script>
