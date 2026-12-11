@@ -299,6 +299,17 @@ nav .nb .dot{position:absolute;top:0;right:calc(50% - 16px);min-width:16px;heigh
 .bcard b{font-size:14px}
 .bcard .mt{font-size:12px;color:var(--muted)}
 .bcard .acts{display:flex;gap:6px;margin-top:6px}
+.blinks,.bopts{grid-column:2;display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
+.blinks>span,.bopts>span{width:100%;font-size:12px;font-weight:600;color:var(--ink)}
+.blinks a.btn{text-decoration:none;color:var(--teal);font-weight:600;min-height:36px;display:inline-flex;align-items:center}
+.olist{width:100%;display:grid;gap:6px}
+.opt{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:6px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:8px}
+.opt.best{border-color:var(--good);background:color-mix(in srgb,var(--good) 10%,transparent)}
+.opt .tx b{display:block;font-size:13px}.opt .tx span{font-size:11px;color:var(--muted)}
+.opt .pr{font-family:var(--num);font-weight:700;font-size:13px;white-space:nowrap}
+.oform{width:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
+.oform input{font:inherit;font-size:16px;min-height:40px;border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--surface);color:var(--ink);min-width:0}
+.oform button{grid-column:1/-1}
 .stt{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:1px 8px;margin-left:2px}
 .stt.wait{background:color-mix(in srgb,var(--amber) 18%,transparent);color:var(--amber)}
 .stt.ok{background:color-mix(in srgb,var(--good) 16%,transparent);color:var(--good)}
@@ -1515,6 +1526,43 @@ var LCHAR=(function(){
     return h;
   }
   var BT={flight:['✈️','ປີ້ຍົນ'],hotel:['🏨','ຫ້ອງພັກ'],ride:['🚗','ເອີ້ນລົດ']};
+  /* flight + hotel search: open real search sites, boss compares, Lekha keeps the shortlist. Nothing is booked or paid in the app. */
+  var AIR=[[/ວຽງຈັນ|vientiane|^vte$/i,'VTE','Vientiane'],[/ຫຼວງພະບາງ|luang\s*prabang|^lpq$/i,'LPQ','Luang Prabang'],[/ປາກເຊ|pakse|^pkz$/i,'PKZ','Pakse'],
+    [/ອຸດົມໄຊ|oudomxay|^ody$/i,'ODY','Oudomxay'],[/ຊຽງຂວາງ|ໂພນສະຫວັນ|xieng\s*khouang|phonsavan|^xkh$/i,'XKH','Phonsavan'],
+    [/ບາງກອກ|ກຸງເທບ|bangkok|^bkk$/i,'BKK','Bangkok'],[/ຊຽງໃໝ່|chiang\s*mai|^cnx$/i,'CNX','Chiang Mai'],[/ຮ່າໂນ້ຍ|hanoi|^han$/i,'HAN','Hanoi'],
+    [/ໂຮຈິມິນ|ho\s*chi\s*minh|saigon|^sgn$/i,'SGN','Ho Chi Minh City'],[/ດານັງ|da\s*nang|^dad$/i,'DAD','Da Nang'],[/ກົວລາລຳເປີ|kuala\s*lumpur|^kul$/i,'KUL','Kuala Lumpur'],
+    [/ສິງກະໂປ|singapore|^sin$/i,'SIN','Singapore'],[/ຄຸນໝິງ|kunming|^kmg$/i,'KMG','Kunming'],[/ກວາງໂຈ|guangzhou|^can$/i,'CAN','Guangzhou'],
+    [/ຮົງກົງ|hong\s*kong|^hkg$/i,'HKG','Hong Kong'],[/ໂຊລ|ເກົາຫຼີ|seoul|^icn$/i,'ICN','Seoul'],[/ໂຕກຽວ|tokyo|^nrt$/i,'NRT','Tokyo'],
+    [/ໄທເປ|taipei|^tpe$/i,'TPE','Taipei'],[/ພະນົມເປັນ|phnom\s*penh|^pnh$/i,'PNH','Phnom Penh']];
+  function air(x){x=String(x||'').trim();for(var i=0;i<AIR.length;i++)if(AIR[i][0].test(x))return{c:AIR[i][1],en:AIR[i][2]};if(/^[a-z]{3}$/i.test(x))return{c:x.toUpperCase(),en:x.toUpperCase()};return{c:'',en:x}}
+  function ymd(ms){var d=new Date(ms);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
+  function U(x){return encodeURIComponent(x)}
+  function bLinks(b){
+    var d=ymd(b.start),r=b.ret?ymd(b.ret):'',n=b.pax||1;
+    if(b.type==='flight'){
+      var A=air(b.from),B=air(b.to),fa=A.c||A.en,tb=B.c||B.en;
+      var L=[['Google Flights','https://www.google.com/travel/flights?q='+U('Flights from '+fa+' to '+tb+' on '+d+(r?' returning '+r:'')+' for '+n+' adult'+(n>1?'s':''))]];
+      if(A.c&&B.c){var yy=function(x){return x.slice(2).replace(/-/g,'')};
+        L.push(['Skyscanner','https://www.skyscanner.net/transport/flights/'+A.c.toLowerCase()+'/'+B.c.toLowerCase()+'/'+yy(d)+'/'+(r?yy(r)+'/':'')+'?adultsv2='+n]);
+        L.push(['Kayak','https://www.kayak.com/flights/'+A.c+'-'+B.c+'/'+d+(r?'/'+r:'')+'/'+n+'adults']);
+        L.push(['Trip.com','https://www.trip.com/flights/showfarefirst?dcity='+A.c.toLowerCase()+'&acity='+B.c.toLowerCase()+'&ddate='+d+(r?'&rdate='+r+'&triptype=rt':'&triptype=ow')+'&class=y&quantity='+n])}
+      L.push(['Lao Airlines','https://www.laoairlines.com/']);
+      L.push(['Google ຄົ້ນຫາ','https://www.google.com/search?q='+U('flights '+fa+' to '+tb+' '+d)]);
+      return L}
+    if(b.type==='hotel'){var out=ymd(b.start+(b.nights||1)*DAY),HC=[[/ວັງວຽງ|vang\s*vieng/i,'Vang Vieng'],[/ສີພັນດອນ|ດອນເດດ|ດອນຂອນ|si\s*phan\s*don/i,'Si Phan Don'],[/ຈຳປາສັກ|champasak/i,'Champasak'],[/ຫຼວງນ້ຳທາ|luang\s*namtha/i,'Luang Namtha'],[/ທ່າແຂກ|thakhek/i,'Thakhek'],[/ສະຫວັນນະເຂດ|savannakhet/i,'Savannakhet']],hq=b.to;HC.forEach(function(c){if(c[0].test(b.to))hq=c[1]});if(hq===b.to){var ah=air(b.to);if(ah.c)hq=ah.en}
+      b={type:b.type,to:hq,start:b.start,nights:b.nights,pax:b.pax};
+      return[['Google Hotels','https://www.google.com/travel/search?q='+U('hotels in '+b.to)],
+        ['Booking.com','https://www.booking.com/searchresults.html?ss='+U(b.to)+'&checkin='+d+'&checkout='+out+'&group_adults='+n+'&no_rooms=1'],
+        ['Google ຄົ້ນຫາ','https://www.google.com/search?q='+U('hotel '+b.to+' '+d)]]}
+    return[]}
+  function priceNum(x){var m=String(x||'').replace(/[, ]/g,'').match(/\d+(\.\d+)?/);return m?+m[0]:Infinity}
+  function bCompare(b){
+    var h='<div class="blinks"><span>1. ເປີດເບິ່ງລາຄາຈິງ:</span>'+bLinks(b).map(function(l){return'<a class="btn sm" href="'+esc(l[1])+'" target="_blank" rel="noopener">'+esc(l[0])+' ↗</a>'}).join('')+'</div>';
+    var O=(b.opts||[]).slice().sort(function(a,c){return priceNum(a.price)-priceNum(c.price)});
+    h+='<div class="bopts"><span>2. ບັນທຶກຕົວເລືອກທີ່ເຫັນ ເພື່ອປຽບທຽບ:</span>'+(O.length?'<div class="olist">'+O.map(function(o,i){return'<div class="opt'+(i===0&&O.length>1?' best':'')+'"><div class="tx"><b>'+esc(o.who||'—')+(o.time?' · '+esc(o.time):'')+'</b><span>'+(o.via?'ຈອງຜ່ານ '+esc(o.via):'')+(i===0&&O.length>1?' · ຖືກສຸດ':'')+'</span></div><span class="pr">'+esc(o.price||'—')+'</span><button class="btn sm pri" type="button" data-bk="pick" data-id="'+b.id+'" data-o="'+o.id+'">ເລືອກ</button><button class="btn sm" type="button" data-bk="rmo" data-id="'+b.id+'" data-o="'+o.id+'" aria-label="ລຶບ">✕</button></div>'}).join('')+'</div>':'')+
+      '<form class="oform" data-ob="'+b.id+'"><input name="who" placeholder="'+(b.type==='flight'?'ສາຍການບິນ':'ຊື່ໂຮງແຮມ')+'" autocomplete="off"><input name="time" placeholder="'+(b.type==='flight'?'ເວລາບິນ':'ປະເພດຫ້ອງ')+'" autocomplete="off"><input name="price" placeholder="ລາຄາ ເຊັ່ນ 1,850,000 ກີບ" autocomplete="off"><input name="via" placeholder="ຈອງຜ່ານ (ເວັບ / ເອເຈນ)" autocomplete="off"><button class="btn sm" type="submit">+ ເພີ່ມ</button></form></div>';
+    h+='<div class="acts"><button class="btn sm" type="button" data-bk="no" data-id="'+b.id+'">ຍົກເລີກ</button></div>';
+    return h}
   function bTitle(b){return b.type==='flight'?'ປີ້ຍົນ '+esc(b.from)+' → '+esc(b.to):b.type==='hotel'?'ຫ້ອງພັກ '+esc(b.to)+' · '+b.nights+' ຄືນ':'ລົດ '+esc(b.from)+' → '+esc(b.to)}
   function pBook(){
     var t=st.btab,h=rhead('✈️','ມຸມ Booking',esc(N())+' ຊອກ ແລະ ຮ່າງການຈອງ · Boss ຢືນຢັນກ່ອນທຸກຄັ້ງ');
@@ -1523,15 +1571,15 @@ var LCHAR=(function(){
     h+='<div class="seg">'+Object.keys(BT).map(function(k){return'<button type="button" data-btab="'+k+'" aria-pressed="'+(k===t)+'">'+BT[k][0]+' '+BT[k][1]+'</button>'}).join('')+'</div>';
     var tm=new Date(Date.now()+DAY),ds=tm.getFullYear()+'-'+pad(tm.getMonth()+1)+'-'+pad(tm.getDate());
     h+='<form class="rform" id="bform">';
-    if(t==='flight')h+=fld('b-from','ຈາກ','ວຽງຈັນ')+fld('b-to','ໄປ','','ເຊັ່ນ ຫຼວງພະບາງ')+fld('b-date','ວັນທີ',ds,'','date')+fld('b-time','ເວລາປະມານ','09:00','','time')+fld('b-pax','ຜູ້ໂດຍສານ','1','','number');
+    if(t==='flight')h+=fld('b-from','ຈາກ','ວຽງຈັນ')+fld('b-to','ໄປ','','ເຊັ່ນ ຫຼວງພະບາງ')+fld('b-date','ວັນທີໄປ',ds,'','date')+fld('b-ret','ວັນທີກັບ (ຖ້າມີ)','','','date')+fld('b-time','ເວລາປະມານ','09:00','','time')+fld('b-pax','ຜູ້ໂດຍສານ','1','','number');
     if(t==='hotel')h+=fld('b-to','ເມືອງ / ໂຮງແຮມ','','ເຊັ່ນ ວັງວຽງ',null,true)+fld('b-date','ເຂົ້າພັກ',ds,'','date')+fld('b-nights','ຈຳນວນຄືນ','1','','number')+fld('b-pax','ຈຳນວນຄົນ','1','','number');
     if(t==='ride')h+=fld('b-from','ຮັບທີ່','ຕຳແໜ່ງປັດຈຸບັນ')+fld('b-to','ໄປ','','ເຊັ່ນ ສະໜາມບິນ')+fld('b-time','ເວລາ',hm(Date.now()+15*MIN),'','time');
-    h+='<button class="btn pri full" type="submit">ໃຫ້ '+esc(N())+' ຊອກໃຫ້</button></form>';
+    h+='<button class="btn pri full" type="submit">'+(t==='ride'?'ໃຫ້ '+esc(N())+' ຊອກໃຫ້':'🔎 ໃຫ້ '+esc(N())+' ຊອກ ແລະ ປຽບທຽບ')+'</button></form>';
     var L=S.bookings.slice().reverse();
     h+='<h2>ລາຍການຈອງ</h2>'+(L.length?L.map(function(b){
-      var stt=b.status==='search'?'<span class="stt search">ກຳລັງຊອກ…</span>':b.status==='wait'?'<span class="stt wait">ລໍ Boss ຢືນຢັນ</span>':b.status==='ok'?'<span class="stt ok">ຢືນຢັນແລ້ວ (ຈຳລອງ)</span>':'<span class="stt no">ຍົກເລີກ</span>';
-      return'<div class="bcard"><span class="ic" aria-hidden="true">'+BT[b.type][0]+'</span><b>'+bTitle(b)+'</b><div class="mt">'+dayLabel(b.start)+' '+hm(b.start)+(b.pax?' · '+b.pax+' ຄົນ':'')+' '+stt+'</div><div class="mt">💵 ລາຄາ: ຈະເຫັນເມື່ອເຊື່ອມລະບົບຈອງຈິງ</div>'+(b.status==='wait'?'<div class="acts"><button class="btn sm pri" type="button" data-bk="ok" data-id="'+b.id+'">ຢືນຢັນ</button><button class="btn sm" type="button" data-bk="no" data-id="'+b.id+'">ຍົກເລີກ</button></div>':'')+'</div>'}).join(''):'<div class="empty">ຍັງບໍ່ມີການຈອງ</div>');
-    h+='<p class="note">ຕົວຢ່າງນີ້ຈຳລອງການຊອກ ແລະ ຈອງ. ລາຄາ ແລະ ບ່ອນນັ່ງຈິງ ຕ້ອງເຊື່ອມກັບລະບົບຂອງສາຍການບິນ, ໂຮງແຮມ ແລະ ແອັບລົດ ເຊັ່ນ LOCA. '+esc(N())+' ບໍ່ຈ່າຍເງິນເອງ.</p>';
+      var stt=b.status==='compare'?'<span class="stt wait">ກຳລັງປຽບທຽບ</span>':b.status==='search'?'<span class="stt search">ກຳລັງຊອກ…</span>':b.status==='wait'?'<span class="stt wait">ລໍ Boss ຢືນຢັນ</span>':b.status==='ok'?'<span class="stt ok">'+(b.pick?'ເລືອກແລ້ວ · ລົງປະຕິທິນແລ້ວ':'ຢືນຢັນແລ້ວ (ຈຳລອງ)')+'</span>':'<span class="stt no">ຍົກເລີກ</span>';
+      return'<div class="bcard"><span class="ic" aria-hidden="true">'+BT[b.type][0]+'</span><b>'+bTitle(b)+'</b><div class="mt">'+dayLabel(b.start)+' '+hm(b.start)+(b.ret?' · ກັບ '+dayLabel(b.ret):'')+(b.pax?' · '+b.pax+' ຄົນ':'')+' '+stt+'</div>'+(b.status==='compare'?bCompare(b):b.pick?'<div class="mt">✅ '+esc(b.pick.who||'')+(b.pick.time?' · '+esc(b.pick.time):'')+(b.pick.price?' · '+esc(b.pick.price):'')+(b.pick.via?' · ຈອງຜ່ານ '+esc(b.pick.via):'')+'</div>':(b.type==='ride'?'':'<div class="mt">💵 ລາຄາ: ຈະເຫັນເມື່ອເຊື່ອມລະບົບຈອງຈິງ</div>'))+(b.status==='wait'?'<div class="acts"><button class="btn sm pri" type="button" data-bk="ok" data-id="'+b.id+'">ຢືນຢັນ</button><button class="btn sm" type="button" data-bk="no" data-id="'+b.id+'">ຍົກເລີກ</button></div>':'')+'</div>'}).join(''):'<div class="empty">ຍັງບໍ່ມີການຈອງ</div>');
+    h+='<p class="note">ປີ້ຍົນ ແລະ ຫ້ອງພັກ: '+esc(N())+' ເປີດເວັບຄົ້ນຫາຈິງໃຫ້ (ລາຄາສົດ). '+esc(S.name)+' ປຽບທຽບ ແລ້ວກົດຈອງເອງໃນເວັບນັ້ນ. ແອັບນີ້ບໍ່ຈອງ ແລະ ບໍ່ຈ່າຍເງິນແທນ. ການເອີ້ນລົດ ຍັງເປັນການຈຳລອງ (ໃຊ້ແອັບລົດ ເຊັ່ນ LOCA).</p>';
     return h;
   }
   function pBank(){
@@ -1573,7 +1621,11 @@ var LCHAR=(function(){
 
   /* ---------- rooms: actions ---------- */
   function newBooking(b){
-    b.id=uid();b.status='search';b.ts=Date.now();S.bookings.push(b);save();
+    b.id=uid();b.ts=Date.now();
+    if(b.type!=='ride'){b.status='compare';b.opts=[];S.bookings.push(b);save();st.btab=b.type;renderRoom(true);setAct('idle type');
+      say(nmB()+': ກົດປຸ່ມເວັບຂ້າງລຸ່ມ ເບິ່ງລາຄາຈິງ'+(b.type==='flight'?' ຂອງຖ້ຽວບິນ ໄປ '+esc(b.to):' ຂອງຫ້ອງພັກ ທີ່ '+esc(b.to))+'. ເຫັນອັນໃດດີ ບັນທຶກໄວ້ ແລ້ວ '+N()+' ຈະຈັດລຽງໃຫ້ ຖືກສຸດຢູ່ເທິງ');
+      log('book','🔎','ເລີ່ມປຽບທຽບ',BT[b.type][1]+' · '+b.to);return}
+    b.status='search';S.bookings.push(b);save();
     st.btab=b.type;renderRoom(true);st.busy=true;setAct('idle mobile');
     say(nmB()+(b.type==='flight'?' ກຳລັງຊອກຖ້ຽວບິນ ໄປ '+esc(b.to)+'…':b.type==='hotel'?' ກຳລັງໂທຖາມຫ້ອງພັກ ທີ່ '+esc(b.to)+'…':' ກຳລັງຫາລົດ ໄປ '+esc(b.to)+'…'));
     setTimeout(function(){
@@ -1585,10 +1637,10 @@ var LCHAR=(function(){
   function confirmBooking(b){
     b.status='ok';
     var t={id:uid(),start:b.start,dur:b.type==='hotel'?60:b.type==='flight'?90:30,lead:b.type==='flight'?120:b.type==='hotel'?60:10,repeat:'',urgent:false,src:'Booking · '+N(),
-      title:b.type==='flight'?'✈ ບິນໄປ '+b.to:b.type==='hotel'?'🏨 ເຂົ້າພັກ '+b.to:'🚗 ລົດມາຮັບ ໄປ '+b.to,place:b.type==='hotel'?b.to:b.from};
-    S.tasks.push(t);b.task=t.id;log('book','✅','ຢືນຢັນການຈອງ (ຈຳລອງ)',BT[b.type][1]+' · '+b.to);save();
+      title:b.type==='flight'?'✈ ບິນໄປ '+b.to+(b.pick&&b.pick.who?' · '+b.pick.who:''):b.type==='hotel'?'🏨 ເຂົ້າພັກ '+b.to:'🚗 ລົດມາຮັບ ໄປ '+b.to,place:b.type==='hotel'?b.to:b.from};
+    S.tasks.push(t);b.task=t.id;log('book','✅',b.pick?'ເລືອກຕົວເລືອກແລ້ວ':'ຢືນຢັນການຈອງ (ຈຳລອງ)',BT[b.type][1]+' · '+b.to+(b.pick&&b.pick.price?' · '+b.pick.price:''));save();
     renderRoom(true);top();replay('tk','go');setAct('idle file');
-    say(nmB()+' ຢືນຢັນແລ້ວ 🎫 ແລະ ລົງປະຕິທິນ '+dayLabel(t.start)+' '+hm(t.start)+' ໃຫ້ແລ້ວ');
+    say(nmB()+(b.pick?' ບັນທຶກຕົວເລືອກແລ້ວ. ຢ່າລືມກົດຈອງ ແລະ ຈ່າຍເງິນເອງໃນເວັບ'+(b.pick.via?' '+esc(b.pick.via):'')+' ເດີ້. ລົງປະຕິທິນ ':' ຢືນຢັນແລ້ວ 🎫 ແລະ ລົງປະຕິທິນ ')+dayLabel(t.start)+' '+hm(t.start)+' ໃຫ້ແລ້ວ');
     toast('ລົງປະຕິທິນແລ້ວ · ໂທເຕືອນກ່ອນ '+leadLabel(t.lead));renderChrome();
   }
   function addMoney(x){
@@ -1616,6 +1668,8 @@ var LCHAR=(function(){
     if(b.dataset.btab){st.btab=b.dataset.btab;renderRoom(true);return}
     if(b.dataset.mt){st.mt=b.dataset.mt;[].forEach.call(document.querySelectorAll('[data-mt]'),function(x){x.setAttribute('aria-pressed',String(x===b))});return}
     if(b.dataset.bk){var bk=S.bookings.filter(function(x){return x.id===b.dataset.id})[0];if(!bk)return;
+      if(b.dataset.bk==='rmo'){bk.opts=(bk.opts||[]).filter(function(o){return o.id!==b.dataset.o});save();renderRoom(true);return}
+      if(b.dataset.bk==='pick'){bk.pick=(bk.opts||[]).filter(function(o){return o.id===b.dataset.o})[0];confirmBooking(bk);return}
       if(b.dataset.bk==='ok')confirmBooking(bk);else{bk.status='no';save();renderRoom(true);say(nmB()+' ຍົກເລີກຮ່າງການຈອງແລ້ວ')}return}
     var r=b.dataset.r;
     if(r==='sync'){S.sync=Date.now();save();replay('sync-ic','fast');setAct('idle type');say(nmB()+' ຊິງກັບ Google Calendar ແລ້ວ (ຈຳລອງ)');renderRoom(true)}
@@ -1627,13 +1681,18 @@ var LCHAR=(function(){
   });
   $('room-body').addEventListener('submit',function(e){
     e.preventDefault();var f=e.target,v=function(id){var x=$(id);return x?x.value.trim():''};
+    if(f.classList.contains('oform')){var bk=S.bookings.filter(function(x){return x.id===f.dataset.ob})[0];if(!bk)return;
+      var o={id:uid(),who:f.who.value.trim(),time:f.time.value.trim(),price:f.price.value.trim(),via:f.via.value.trim()};
+      if(!o.who&&!o.price){toast('ໃສ່ຊື່ ຫຼື ລາຄາ ກ່ອນເຈົ້າ');f.who.focus();return}
+      bk.opts=bk.opts||[];bk.opts.push(o);save();renderRoom(true);say(nmB()+' ບັນທຶກແລ້ວ · ມີ '+bk.opts.length+' ຕົວເລືອກ');return}
     if(f.id==='bform'){
       var to=v('b-to');if(!to){toast('ໃສ່ປາຍທາງກ່ອນເຈົ້າ');$('b-to').focus();return}
       var dd=v('b-date'),tt=v('b-time')||(st.btab==='hotel'?'14:00':'09:00'),start;
       if(dd){var p=dd.split('-'),q=tt.split(':');start=new Date(+p[0],p[1]-1,+p[2],+q[0],+q[1]).getTime()}else{var q2=tt.split(':');start=at(sod(),+q2[0],+q2[1]);if(start<Date.now())start=Date.now()+15*MIN}
       if(st.btab==='hotel'&&dd){var p3=dd.split('-');start=new Date(+p3[0],p3[1]-1,+p3[2],14,0).getTime()}
       document.activeElement&&document.activeElement.blur();
-      newBooking({type:st.btab,from:v('b-from')||'ວຽງຈັນ',to:to,start:start,nights:+v('b-nights')||1,pax:+v('b-pax')||(st.btab==='ride'?0:1)});
+      var rt=v('b-ret'),ret=0;if(rt){var p4=rt.split('-');ret=new Date(+p4[0],p4[1]-1,+p4[2],9,0).getTime()}
+      newBooking({type:st.btab,from:v('b-from')||'ວຽງຈັນ',to:to,start:start,ret:ret,nights:+v('b-nights')||1,pax:+v('b-pax')||(st.btab==='ride'?0:1)});
     }
     if(f.id==='mform'){
       var a=parseAmt(v('m-amt'));if(!a){toast('ໃສ່ຈຳນວນເງິນກ່ອນເຈົ້າ');$('m-amt').focus();return}
