@@ -624,6 +624,23 @@ nav .nb .dot{position:absolute;top:0;right:calc(50% - 16px);min-width:16px;heigh
 .onb .foot{margin-top:auto;padding-top:16px;display:flex;gap:8px}
 .onb .foot .btn{flex:1;padding:12px}
 .onb .hello{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 14px;font-size:15px;text-align:center}
+/* Duet-style features */
+.duo{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:8px}
+.duo h3{margin:0 0 4px;font-size:15px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.duo p{margin:6px 0 0;font-size:13px;color:var(--muted)}
+.duo .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.duo textarea{font:inherit;font-size:16px;width:100%;min-height:72px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:6px 8px;margin-top:8px;resize:vertical;box-sizing:border-box}
+.tri{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:6px}
+.tri button{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:8px 2px;text-align:center;cursor:pointer;color:var(--ink);font:inherit}
+.tri button[aria-pressed="true"]{border-color:var(--teal);box-shadow:0 0 0 1px var(--teal) inset}
+.tri b{display:block;font-size:20px}
+.tri span{font-size:11px;color:var(--muted)}
+.tri .hot b{color:var(--coral)}
+.inb{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;border-top:1px dashed var(--line);padding:8px 0;font-size:14px}
+.inb small{display:block;color:var(--muted);font-size:11px;overflow-wrap:anywhere}
+.pill{font-size:11px;border-radius:999px;padding:1px 8px;background:var(--soft);font-weight:600}
+.pill.ok{background:color-mix(in srgb,var(--good) 25%,transparent)}
+.pill.no{background:color-mix(in srgb,var(--coral) 20%,transparent)}
 </style>
 
 <p class="demo-tag">ສະບັບທາງເລືອກ ອອກແບບໂດຍ Dear · ຂໍ້ມູນຕົວຢ່າງ · ບັນທຶກໃນ browser ນີ້ເທົ່ານັ້ນ</p>
@@ -759,6 +776,7 @@ nav .nb .dot{position:absolute;top:0;right:calc(50% - 16px);min-width:16px;heigh
         <div class="field"><label for="e-d">ວັນທີ</label><input id="e-d" type="date" required></div>
         <div class="field"><label for="e-h">ເວລາ</label><input id="e-h" type="time" required></div>
         <div class="field"><label for="e-p">ບ່ອນ</label><input id="e-p"></div>
+        <div class="field"><label for="e-w">ລໍຖ້າໃຜ</label><input id="e-w" placeholder="ຖ້າລໍຄົນອື່ນ ເຊັ່ນ ລູກຄ້າ A"></div>
         <div class="field"><label for="e-l">ໂທກ່ອນ</label><select id="e-l"></select></div>
         <div class="btns"><button class="btn pri" type="submit">ບັນທຶກ</button></div>
       </form>
@@ -984,9 +1002,9 @@ var LCHAR=(function(){
   }
   var S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
   if(!S||!S.tasks)S=seed();
-  function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}try{duoMirror()}catch(e){}}
   if(!S.log)S.log=[];
-  function log(kind,icon,title,text,hot){S.log.unshift({kind:kind,icon:icon,title:title,text:text||'',hot:!!hot,ts:Date.now(),read:cur==='s-notif'});S.log=S.log.slice(0,60);save()}
+  function log(kind,icon,title,text,hot,t){S.log.unshift({kind:kind,icon:icon,title:title,text:text||'',hot:!!hot,ts:Date.now(),read:cur==='s-notif'});S.log=S.log.slice(0,60);save();try{duoNotify(kind,icon,title,text,hot,t)}catch(e){}}
   var H=S.health;
   if(H.day!==sod()){H.day=sod();H.water=0;H.steps=H.conn?Math.max(0,new Date().getHours()-6)*430:0;if(H.conn)H.sleepMin=340;H.lastDrink=Date.now();H.sitStart=Date.now();H.sitAlerted=H.waterAlerted=false}
 
@@ -1033,6 +1051,7 @@ var LCHAR=(function(){
   function taskBtn(t){
     var s=[];
     if(t.place)s.push('📍 '+esc(t.place));
+    if(t.wait)s.push('<span class="tag">⏳ ລໍ '+esc(t.wait)+'</span>');
     if(!t.done)s.push('🔔 '+leadLabel(t.lead));
     if(t.urgent)s.push('<span class="tag coral">ດ່ວນ</span>');
     if(t.repeat)s.push('<span class="tag">'+(t.repeat==='daily'?'ທຸກມື້':'ທຸກອາທິດ')+'</span>');
@@ -1073,8 +1092,8 @@ var LCHAR=(function(){
 
   function renderTasks(){
     var n=Date.now(),list=open().sort(byStart);
-    if(segv==='over')list=overdue();else if(segv==='urgent')list=list.filter(function(t){return t.urgent});
-    var h='<div class="seg" role="group"><button data-seg="all" aria-pressed="'+(segv==='all')+'">ທັງໝົດ</button><button data-seg="over" aria-pressed="'+(segv==='over')+'">ກາຍເວລາ ('+overdue().length+')</button><button data-seg="urgent" aria-pressed="'+(segv==='urgent')+'">ດ່ວນ</button></div>';
+    if(segv==='over')list=overdue();else if(segv==='urgent')list=list.filter(function(t){return t.urgent});else if(segv==='wait')list=list.filter(function(t){return t.wait});
+    var h='<div class="seg" role="group"><button data-seg="all" aria-pressed="'+(segv==='all')+'">ທັງໝົດ</button><button data-seg="over" aria-pressed="'+(segv==='over')+'">ກາຍເວລາ ('+overdue().length+')</button><button data-seg="urgent" aria-pressed="'+(segv==='urgent')+'">ດ່ວນ</button><button data-seg="wait" aria-pressed="'+(segv==='wait')+'">ລໍຄົນອື່ນ</button></div>';
     if(!list.length)h+='<div class="empty">ບໍ່ມີວຽກໃນໝວດນີ້</div>';
     var last='';
     list.forEach(function(t){var k=t.start+(t.dur||60)*MIN<n?'ກາຍເວລາ':dayLabel(t.start);if(k!==last){h+='<h2>'+k+'</h2>';last=k}
@@ -1111,7 +1130,7 @@ var LCHAR=(function(){
 
   function renderNotif(){
     var n=Date.now(),up=open().filter(function(t){return!t.test&&(t.start-t.lead*MIN>n||(t.snooze&&t.snooze>n))}).map(function(t){return{t:t,at:t.snooze&&t.snooze>n?t.snooze:t.start-t.lead*MIN}}).sort(function(a,b){return a.at-b.at}).slice(0,4);
-    var h='<h2>📞 ສາຍທີ່ '+N()+' ຈະໂທຫາ</h2>';
+    var h=duoHtml()+'<h2>📞 ສາຍທີ່ '+N()+' ຈະໂທຫາ</h2>';
     h+=up.length?'<div class="list">'+up.map(function(x){return'<div class="nl"><span class="ic">📞</span><div class="tx"><b>'+hm(x.at)+' · '+dayLabel(x.at)+'</b>'+esc(x.t.title)+'<div class="tm">'+(x.t.snooze&&x.t.snooze>n?'ເລື່ອນໄວ້':'ກ່ອນເລີ່ມ '+leadLabel(x.t.lead))+' · ອີກ '+dur(x.at-n)+'</div></div></div>'}).join('')+'</div>':'<div class="empty">ບໍ່ມີສາຍທີ່ລໍຖ້າ</div>';
     h+='<h2>ແຈ້ງເຕືອນລ່າສຸດ</h2>';
     h+=S.log.length?'<div class="list">'+S.log.slice(0,30).map(function(a){return'<div class="nl'+(a.read?'':' unread')+(a.hot?' hot':'')+'"><span class="ic">'+a.icon+'</span><div class="tx"><b>'+esc(a.title)+'</b>'+esc(a.text)+'<div class="tm">'+dayLabel(a.ts)+' '+hm(a.ts)+'</div></div></div>'}).join('')+'</div>':'<div class="empty">ຍັງບໍ່ມີແຈ້ງເຕືອນ</div>';
@@ -1174,11 +1193,11 @@ var LCHAR=(function(){
     else if(x==='ring'){unlockAudio();close();ring(t)}
     else if(x==='share'){toast('ເຟສ 2: ສົ່ງວຽກນີ້ໃຫ້ທີມຜ່ານ WhatsApp ຫຼື LINE')}
     else if(x==='del'){if(!delArm){delArm=true;b.textContent='ກົດອີກຄັ້ງ ເພື່ອລຶບ';return}S.tasks=S.tasks.filter(function(y){return y!==t});save();render();close();toast('ລຶບແລ້ວ')}
-    else if(x==='edit'){var d=new Date(t.start);$('e-t').value=t.title;$('e-d').value=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());$('e-h').value=hm(t.start);$('e-p').value=t.place||'';
+    else if(x==='edit'){var d=new Date(t.start);$('e-t').value=t.title;$('e-d').value=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());$('e-h').value=hm(t.start);$('e-p').value=t.place||'';$('e-w').value=t.wait||'';
       $('e-l').innerHTML=LEADS.map(function(n){return'<option value="'+n+'"'+(n===t.lead?' selected':'')+'>'+leadLabel(n)+'</option>'}).join('');$('act-btns').hidden=true;$('edit').hidden=false}
   });
   $('edit').onsubmit=function(e){e.preventDefault();var t=actT,dv=$('e-d').value.split('-'),hv=$('e-h').value.split(':');
-    t.title=$('e-t').value.trim()||t.title;t.start=new Date(+dv[0],+dv[1]-1,+dv[2],+hv[0],+hv[1]).getTime();t.place=$('e-p').value.trim();t.lead=+$('e-l').value;t.rung=false;t.snooze=null;save();render();close();toast('ບັນທຶກແລ້ວ')};
+    t.title=$('e-t').value.trim()||t.title;t.start=new Date(+dv[0],+dv[1]-1,+dv[2],+hv[0],+hv[1]).getTime();t.place=$('e-p').value.trim();t.wait=$('e-w').value.trim().slice(0,60);t.lead=+$('e-l').value;t.rung=false;t.snooze=null;save();render();close();toast('ບັນທຶກແລ້ວ')};
   function close(){$('act-sheet').hidden=true;$('cpanel').hidden=true;$('cmd').value='';$('cmd').blur()}
   $('act-sheet').addEventListener('click',function(e){if(e.target.id==='act-sheet')close()});
   $('main').addEventListener('pointerdown',function(){if(!$('cpanel').hidden&&!$('cmd').value)$('cpanel').hidden=true});
@@ -1221,7 +1240,7 @@ var LCHAR=(function(){
   function beep(){if(!actx)return;try{var t0=actx.currentTime;[0,.35].forEach(function(o){var os=actx.createOscillator(),g=actx.createGain();os.frequency.value=o?660:880;g.gain.setValueAtTime(.0001,t0+o);g.gain.exponentialRampToValueAtTime(.25,t0+o+.03);g.gain.exponentialRampToValueAtTime(.0001,t0+o+.3);os.connect(g);g.connect(actx.destination);os.start(t0+o);os.stop(t0+o+.32)})}catch(e){}try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}}
   function ring(t){
     if(ringing){if(ringing!==t&&queue.indexOf(t)<0)queue.push(t);return}
-    ringing=t;log('call','📞',N()+(t.health?' ໂທເຕືອນສຸຂະພາບ':' ໂທເຕືອນ'),t.title,!!t.health);$('call-t').textContent=t.title+(t.place?' · '+t.place:'');
+    ringing=t;log('call','📞',N()+(t.health?' ໂທເຕືອນສຸຂະພາບ':' ໂທເຕືອນ'),t.title+(t.health?'':' · '+hm(t.start)),!!t.health||!!t.urgent,t.health?null:t);$('call-t').textContent=t.title+(t.place?' · '+t.place:'');
     var m=Math.round((t.start-Date.now())/MIN);
     $('call-w').textContent=t.health?'ແຈ້ງເຕືອນສຸຂະພາບ ຈາກສາຍແຂນ':hm(t.start)+' · '+(m>0?'ອີກ '+dur(m*MIN):m===0?'ເຖິງເວລາແລ້ວ':'ກາຍມາ '+dur(-m*MIN));
     $('c-s5').hidden=$('c-s15').hidden=!!t.health;
@@ -1251,7 +1270,7 @@ var LCHAR=(function(){
   S.tasks.forEach(function(t){if(!t.done&&!t.rung&&Date.now()>t.start+6*HOUR)t.rung=true});
   function tick(){
     var n=Date.now();
-    S.tasks.forEach(function(t){if(!t.done&&!t.test&&!t.ovLogged&&t.start+(t.dur||60)*MIN<n){t.ovLogged=true;log('over','⚠️','ວຽກກາຍເວລາ',t.title,true)}});
+    S.tasks.forEach(function(t){if(!t.done&&!t.test&&!t.ovLogged&&t.start+(t.dur||60)*MIN<n){t.ovLogged=true;log(t.wait?'follow':'over',t.wait?'⏳':'⚠️',t.wait?'ຮອດເວລາຕິດຕາມ '+t.wait:'ວຽກກາຍເວລາ',t.title,true,t)}});
     S.tasks.forEach(function(t){if(t.done||t===ringing)return;
       if(!t.rung&&n>=t.start-t.lead*MIN&&n<t.start+6*HOUR){if(!t.urgent&&inDnd(n)){t.rung=true;save();log('dnd','🌙','ຫ້າມລົບກວນ: ບໍ່ໂທ ແຕ່ບັນທຶກໄວ້',t.title+' · '+hm(t.start));toast('🌙 '+t.title+' '+hm(t.start))}else ring(t)}
       else if(t.rung&&t.snooze&&n>=t.snooze){t.snooze=null;save();ring(t)}});
@@ -2685,8 +2704,149 @@ var LCHAR=(function(){
     document.querySelector('.phone').appendChild(d);
     d.addEventListener('click',function(e){var b=e.target.closest('[data-sa]');if(!b)return;S.sampleAsk=1;save();d.remove();if(b.dataset.sa==='clean'){clearSamples();go('s-me')}});
   }
+  /* ===== Duet-style features: phone notifications, triage, inbox from computer, calendar export ===== */
+  var DUO_KINDS=['call','over','follow','brief','wrap','inbox','health'],duoDraft='',duoTri='',duoFmt=false,mirT=null;
+  function duoPerm(){return('Notification' in window)?Notification.permission:'unsupported'}
+  function duoShow(title,body,tag,data,actions){
+    var o={body:body||'',tag:tag||'lekha',icon:'icons/icon-192.png',badge:'icons/icon-192.png',data:data||{},renotify:true,lang:'lo'};
+    if(actions)o.actions=actions;
+    function plain(){try{new Notification(title,{body:o.body,icon:o.icon,tag:o.tag})}catch(e){}}
+    if(navigator.serviceWorker&&navigator.serviceWorker.controller)navigator.serviceWorker.ready.then(function(r){return r.showNotification(title,o)}).catch(plain);else plain();
+  }
+  function duoSummary(){var tt=todayTasks().filter(function(t){return!t.done&&!t.test}),ov=overdue().filter(function(t){return!t.test}),ur=open().filter(function(t){return t.urgent&&!t.test}).length;
+    return'ມື້ນີ້ '+tt.length+' ວຽກ · ກາຍເວລາ '+ov.length+' · ດ່ວນ '+ur+(tt[0]?' · ທຳອິດ '+hm(tt[0].start)+' '+tt[0].title:'')}
+  function duoNotify(kind,icon,title,text,hot,t){
+    if(!S.push||duoPerm()!=='granted'||DUO_KINDS.indexOf(kind)<0)return;
+    if(document.visibilityState==='visible')return; // in-app call / toast already shows it
+    if(!hot&&inDnd(Date.now()))return;
+    var body=text||'';if(kind==='brief')body=duoSummary();
+    var acts=t&&t.id?[{action:'done',title:'ເຮັດແລ້ວ ✓'},{action:'snooze',title:'ເລື່ອນ 15 ນາທີ'}]:null;
+    duoShow(icon+' '+title,body,t&&t.id?'t-'+t.id:'k-'+kind,{id:t&&t.id||'',kind:kind},acts);
+  }
+  function duoAct(a,id){var t=find(id);if(!t)return;
+    if(a==='done'){if(ringing===t)hang();if(!t.done)markDone(t)}
+    else if(a==='snooze'){if(ringing===t)hang();t.rung=true;t.snooze=Date.now()+15*MIN;save();render();toast(N()+' ຈະເຕືອນອີກໃນ 15 ນາທີ')}
+    else{if(cur!=='s-today')go('s-today');openAct(t)}}
+  function duoMirror(){if(!('caches' in window))return;clearTimeout(mirT);mirT=setTimeout(function(){try{
+    var m=me(),d={v:1,push:!!S.push,lekha:N(),brief:m.brief||'',dnd:m.dndOn?[m.dndFrom,m.dndTo]:null,
+      tasks:open().filter(function(t){return!t.test&&!t.focus}).slice(0,300).map(function(t){return{id:t.id,title:t.title,start:t.start,dur:t.dur||60,lead:t.lead||0,urgent:!!t.urgent,wait:t.wait||''}})};
+    caches.open('lekha-data').then(function(c){return c.put('./__lekha-state.json',new Response(JSON.stringify(d),{headers:{'Content-Type':'application/json'}}))}).catch(function(){})}catch(e){}},1500)}
+  function duoPsync(){if(!navigator.serviceWorker)return;navigator.serviceWorker.ready.then(function(r){
+    if(!('periodicSync' in r)){S.psync='no';save();render();return}
+    return navigator.permissions.query({name:'periodic-background-sync'}).then(function(st){
+      if(st.state!=='granted'){S.psync='no';save();render();return}
+      return r.periodicSync.register('lekha-check',{minInterval:60*MIN}).then(function(){S.psync='ok';save();render()})})
+  }).catch(function(){S.psync='no';save();render()})}
+  function duoEnable(){
+    if(duoPerm()==='unsupported'){toast('ເຄື່ອງນີ້ບໍ່ຮອງຮັບ. iPhone ຕ້ອງເພີ່ມແອັບໃສ່ໜ້າຈໍກ່ອນ ແລະ iOS 16.4 ຂຶ້ນໄປ');return}
+    Notification.requestPermission().then(function(p){
+      if(p==='granted'){S.push=true;save();duoMirror();duoPsync();render();duoShow('🔔 '+N()+' ເປີດແຈ້ງເຕືອນແລ້ວ','ຕໍ່ໄປ '+N()+' ຈະແຈ້ງເຕືອນວຽກຄ້າງ ແລະ ວຽກທີ່ຕ້ອງເຮັດ ຢູ່ແຖບແຈ້ງເຕືອນໂທລະສັບເຈົ້າ','k-test')}
+      else{S.push=false;save();render();toast('ຍັງບໍ່ໄດ້ອະນຸຍາດ. ເປີດໄດ້ໃນ ຕັ້ງຄ່າ › ແຈ້ງເຕືອນ ຂອງໂທລະສັບ')}})
+  }
+  /* triage like Duet: what is urgent, what can wait */
+  function duoGroups(){var n=Date.now(),o=open().filter(function(t){return!t.test&&!t.focus}),g={now:[],today:[],wait:[],later:[]};
+    o.forEach(function(t){var late=t.start+(t.dur||60)*MIN<n;
+      if(t.wait&&!late)g.wait.push(t);else if(late||(t.urgent&&t.start<n+DAY))g.now.push(t);else if(t.start<sod()+DAY)g.today.push(t);else g.later.push(t)});
+    for(var k in g)g[k].sort(byStart);return g}
+  /* inbox: items from the computer / shared text wait for approval */
+  function duoDate(v){if(!v)return 0;if(typeof v==='number')return v;var m=LEKHA_laoDigits(String(v)).match(/(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2}):(\d{2}))?/);
+    if(!m){m=LEKHA_laoDigits(String(v)).match(/(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2}))?/);if(!m)return 0;return new Date(+m[3],m[2]-1,+m[1],m[4]?+m[4]:9,m[5]?+m[5]:0).getTime()}
+    return new Date(+m[1],m[2]-1,+m[3],m[4]?+m[4]:9,m[5]?+m[5]:0).getTime()}
+  function LEKHA_laoDigits(s){return s.replace(/[໐-໙]/g,function(c){return String(c.charCodeAt(0)-0x0ED0)})}
+  function duoParse(txt,defSrc){
+    txt=String(txt||'').replace(/^\uFEFF/,'').trim();if(!txt)return[];var out=[];
+    if(/^[\[{]/.test(txt)){try{var j=JSON.parse(txt),arr=Array.isArray(j)?j:(j.items||j.tasks||[]),src=(j&&j.source)||defSrc||'ຄອມພິວເຕີ';
+      arr.forEach(function(x){if(!x)return;var title=String(x.title||x.task||'').trim();if(!title)return;var st=duoDate(x.due||x.start||x.date),gs=!st;if(!st)st=at(sod()+DAY,9);
+        out.push({xid:x.id!=null?String(x.id):'',title:title.slice(0,160),start:st,guessed:gs,urgent:!!x.urgent||/high|ດ່ວນ/i.test(String(x.priority||'')),wait:String(x.wait||x.waiting_on||'').slice(0,60),place:String(x.place||'').slice(0,80),note:String(x.note||x.file||'').slice(0,200),src:String(x.source||src).slice(0,40)})});
+      return out}catch(e){}}
+    txt.split(/\r?\n/).forEach(function(l){l=l.replace(/^\s*(?:[-*•]|\d+[.)]|\[\s?\])\s*/,'').trim();if(l.length<2||/^(due|title|ວຽກ)\s*[,;]/i.test(l))return;
+      var wait='',wm=l.match(/^(?:ລໍຖ້າ|ລໍ|ຕິດຕາມ|waiting on|follow up)\s+([^:：]{1,40})[:：]\s*(.+)$/i);if(wm){wait=wm[1].trim();l=wm[2].trim()}
+      var p=LEKHA.parse(l,Date.now(),me().lead||15);if(p.intent!=='add'||!p.task||!p.task.title)return;var t=p.task;
+      out.push({xid:'',title:t.title.slice(0,160),start:t.start,guessed:!!p.guessed,urgent:!!t.urgent,wait:wait,place:t.place||'',note:'',src:defSrc||'ຂໍ້ຄວາມ'})});
+    return out}
+  function duoInbox(items){if(!S.inbox)S.inbox=[];if(!S.seenX)S.seenX=[];var add=0;
+    items.forEach(function(c){var dup=(c.xid&&(S.seenX.indexOf(c.xid)>=0||S.tasks.some(function(t){return t.xid===c.xid})||S.inbox.some(function(x){return x.xid===c.xid})))||
+      S.tasks.concat(S.inbox).some(function(t){return t.title===c.title&&Math.abs(t.start-c.start)<MIN});
+      if(!dup){c.iid=uid();S.inbox.push(c);add++}});
+    save();if(add)log('inbox','📥','ມີ '+add+' ວຽກໃໝ່ ລໍອະນຸມັດ',items[0]?items[0].src:'');else if(items.length)toast('ວຽກເຫຼົ່ານີ້ມີຢູ່ແລ້ວ');else toast('ອ່ານບໍ່ອອກ. ລອງເບິ່ງຮູບແບບໄຟລ໌');
+    return add}
+  function duoApprove(c){var n=Date.now(),t={id:uid(),title:c.title,start:c.start,dur:60,lead:me().lead||15,place:c.place||'',repeat:'',urgent:!!c.urgent,wait:c.wait||'',src:c.src||'ຄອມພິວເຕີ',xid:c.xid||'',note:c.note||''};
+    if(t.start<n)t.rung=true;S.tasks.push(t);if(c.xid)S.seenX.push(c.xid);S.inbox=S.inbox.filter(function(x){return x!==c})}
+  /* phone calendar (.ics) so the phone itself reminds even when ເລຂາ is closed */
+  function icsD(ms){return new Date(ms).toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'')}
+  function icsE(s){return String(s).replace(/\\/g,'\\\\').replace(/;/g,'\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n')}
+  function icsFold(l){var enc=new TextEncoder(),out='',b=0;for(var ch of l){var n=enc.encode(ch).length;if(b+n>73){out+='\r\n ';b=1}out+=ch;b+=n}return out}
+  function duoIcs(all){if(!S.icsSent)S.icsSent=[];var n=Date.now(),list=open().filter(function(t){return!t.test&&!t.focus&&t.start+(t.dur||60)*MIN>n&&(all||S.icsSent.indexOf(t.id)<0)});
+    if(!list.length){toast(all?'ບໍ່ມີວຽກທີ່ຈະມາ':'ບໍ່ມີວຽກໃໝ່. ສົ່ງໄປໝົດແລ້ວ');return}
+    var L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Lekha//LO','CALSCALE:GREGORIAN','METHOD:PUBLISH'];
+    list.forEach(function(t){L.push('BEGIN:VEVENT','UID:'+t.id+'@lekha','DTSTAMP:'+icsD(n),'DTSTART:'+icsD(t.start),'DTEND:'+icsD(t.start+(t.dur||60)*MIN),'SUMMARY:'+icsE((t.urgent?'⚡ ':'')+t.title));
+      if(t.place)L.push('LOCATION:'+icsE(t.place));L.push('DESCRIPTION:'+icsE('ຈາກ ເລຂາ'+(t.wait?' · ລໍ '+t.wait:'')));
+      if(t.repeat)L.push('RRULE:FREQ='+(t.repeat==='daily'?'DAILY':'WEEKLY'));
+      L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsE(t.title),'TRIGGER:-PT'+Math.max(0,t.lead||0)+'M','END:VALARM','END:VEVENT')});
+    L.push('END:VCALENDAR');var txt=L.map(icsFold).join('\r\n')+'\r\n',name='lekha-'+new Date().toISOString().slice(0,10)+'.ics';
+    function mark(){list.forEach(function(t){if(S.icsSent.indexOf(t.id)<0)S.icsSent.push(t.id)});S.icsSent=S.icsSent.slice(-500);save();render()}
+    var file=null;try{file=new File([txt],name,{type:'text/calendar'})}catch(e){}
+    if(file&&navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:'ເລຂາ · '+list.length+' ວຽກ'}).then(function(){mark();toast('ສົ່ງ '+list.length+' ວຽກແລ້ວ. ເລືອກ "ປະຕິທິນ" ແລ້ວກົດເພີ່ມ')}).catch(function(){});return}
+    var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/calendar'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},4000);mark();toast('ດາວໂຫຼດ '+list.length+' ວຽກແລ້ວ. ເປີດໄຟລ໌ ແລ້ວກົດ "ເພີ່ມທັງໝົດ"')}
+  /* end-of-day wrap-up */
+  function duoTick(){var n=Date.now(),m=me(),d=new Date();if(!m.end||m.days.indexOf(d.getDay())<0||S.wrapDay===sod())return;
+    var p=m.end.split(':'),e=at(sod(),+p[0],+p[1]);if(n<e||n>e+3*HOUR)return;S.wrapDay=sod();
+    var dn=S.tasks.filter(function(t){return t.done&&t.done>=sod()&&!t.test}).length,left=todayTasks().filter(function(t){return!t.done&&!t.test}).length,tm=S.tasks.filter(function(t){return!t.done&&!t.test&&t.start>=sod()+DAY&&t.start<sod()+2*DAY}).length;
+    log('wrap','🌇','ສະຫຼຸບທ້າຍມື້','ສຳເລັດ '+dn+' · ຍັງຄ້າງ '+left+' · ມື້ອື່ນມີ '+tm+' ວຽກ'+(left?'. ຍ້າຍວຽກຄ້າງໄປມື້ອື່ນບໍ່?':''),!!left)}
+  function duoBusy(){var a=document.activeElement;return cur==='s-notif'&&(duoDraft||(a&&a.closest&&a.closest('#s-notif')&&/TEXTAREA|INPUT/.test(a.tagName)))}
+  function duoHtml(){
+    var p=duoPerm(),on=S.push&&p==='granted',g=duoGroups(),ib=S.inbox||[],h='';
+    h+='<div class="duo"><h3>🔔 ແຈ້ງເຕືອນໃນໂທລະສັບ <span class="pill '+(on?'ok':'no')+'">'+(on?'ເປີດຢູ່':'ປິດຢູ່')+'</span></h3>';
+    if(p==='unsupported')h+='<p>ເຄື່ອງ ຫຼື browser ນີ້ບໍ່ຮອງຮັບ. iPhone: ຕ້ອງເປີດຈາກໄອຄອນ ເລຂາ ໃນໜ້າຈໍ (iOS 16.4 ຂຶ້ນໄປ).</p>';
+    else if(p==='denied')h+='<p>ໂທລະສັບບລັອກໄວ້. ເປີດໃນ ຕັ້ງຄ່າ › ແຈ້ງເຕືອນ › ເລຂາ ແລ້ວກັບມາກົດອີກເທື່ອ.</p>';
+    else h+='<p>'+esc(N())+' ຈະແຈ້ງວຽກຄ້າງ, ວຽກໃກ້ເຖິງ, ລາຍງານເຊົ້າ ແລະ ສະຫຼຸບທ້າຍມື້ ຢູ່ແຖບແຈ້ງເຕືອນ ເຖິງວ່າຈະສະຫຼັບໄປແອັບອື່ນ.</p>';
+    h+='<div class="acts">'+(on?'<button class="btn sm" data-duo="test">ທົດລອງແຈ້ງເຕືອນ</button><button class="btn sm" data-duo="off">ປິດ</button>':p!=='unsupported'?'<button class="btn pri sm" data-duo="on">ເປີດແຈ້ງເຕືອນ</button>':'')+'</div>';
+    if(on)h+='<p>⏱ ເຊັກເອງຕອນປິດແອັບ: '+(S.psync==='ok'?'<b>ໃຊ້ໄດ້</b> (Android Chrome, ປະມານທຸກ 1 ຊມ ຫຼື ຫ່າງກວ່າ ແລ້ວແຕ່ໂທລະສັບ)':'ເຄື່ອງນີ້ບໍ່ຮອງຮັບ. ໃຊ້ "ໃສ່ປະຕິທິນໂທລະສັບ" ດ້ານລຸ່ມ ເພື່ອໃຫ້ເຕືອນແນ່ນອນ')+'</p>';
+    h+='</div>';
+    var T=[['now','⚡','ດ່ວນດຽວນີ້'],['today','☀️','ມື້ນີ້'],['wait','⏳','ລໍຄົນອື່ນ'],['later','🗓','ລໍໄດ້']];
+    h+='<h2>🧭 ອັນໃດດ່ວນ ອັນໃດລໍໄດ້</h2><div class="tri">'+T.map(function(x){return'<button type="button" class="'+(x[0]==='now'&&g.now.length?'hot':'')+'" data-tri="'+x[0]+'" aria-pressed="'+(duoTri===x[0])+'"><b>'+g[x[0]].length+'</b><span>'+x[1]+' '+x[2]+'</span></button>'}).join('')+'</div>';
+    if(duoTri)h+=g[duoTri].length?'<div class="list" style="margin-top:8px">'+g[duoTri].slice(0,12).map(function(t){return'<div class="lrow"><div class="d">'+hm(t.start)+'<small>'+dayLabel(t.start)+'</small></div>'+taskBtn(t)+'</div>'}).join('')+'</div>':'<div class="empty">ບໍ່ມີວຽກໃນກຸ່ມນີ້ 🎉</div>';
+    h+='<h2>📥 ວຽກຈາກຄອມພິວເຕີ'+(ib.length?' · ລໍອະນຸມັດ '+ib.length:'')+'</h2><div class="duo">';
+    if(ib.length){h+='<p>'+esc(N())+' ຈະບໍ່ເພີ່ມເອງ. ກວດ ແລ້ວກົດ ✓ ອັນທີ່ຖືກ.</p>'+ib.map(function(c){return'<div class="inb"><div><b>'+(c.urgent?'⚡ ':'')+esc(c.title)+'</b><small>📅 '+dayLabel(c.start)+' '+hm(c.start)+(c.guessed?' (ເດົາ ກວດອີກເທື່ອ)':'')+(c.wait?' · ⏳ ລໍ '+esc(c.wait):'')+' · '+esc(c.src)+(c.note?' · '+esc(c.note):'')+'</small></div><div class="acts" style="margin:0"><button class="btn pri sm" data-ib="ok" data-iid="'+c.iid+'">✓</button><button class="btn sm" data-ib="no" data-iid="'+c.iid+'">ຂ້າມ</button></div></div>'}).join('')+
+      '<div class="acts"><button class="btn pri sm" data-duo="okall">ເພີ່ມທັງໝົດ '+ib.length+'</button><button class="btn sm" data-duo="noall">ຂ້າມທັງໝົດ</button></div><hr style="border:0;border-top:1px solid var(--line);margin:10px 0">'}
+    h+='<p>ເປີດໄຟລ໌ <b>lekha-sync.json</b> ທີ່ Claude ສ້າງຈາກຄອມ, ຫຼື ວາງລາຍການວຽກ (1 ແຖວ = 1 ວຽກ).</p>'+
+      '<div class="acts"><label class="btn sm" style="display:inline-flex;align-items:center">📂 ເປີດໄຟລ໌<input type="file" id="duo-file" accept=".json,.txt,.csv,.md,.ics,application/json,text/*" hidden></label><button class="btn sm" data-duo="fmt">'+(duoFmt?'ປິດ':'ເບິ່ງ')+'ຮູບແບບໄຟລ໌</button></div>'+
+      '<textarea id="duo-paste" placeholder="ຕົວຢ່າງ:&#10;ສົ່ງຮ່າງ EMMP 20/12 09:00 ດ່ວນ&#10;ລໍ ລູກຄ້າ A: ສົ່ງຄືນບົດແປ ມື້ອື່ນ">'+esc(duoDraft)+'</textarea><div class="acts"><button class="btn sm" data-duo="paste">ອ່ານລາຍການ</button></div>';
+    if(duoFmt)h+='<pre style="white-space:pre-wrap;font-size:11px;background:var(--soft);border-radius:10px;padding:8px;margin-top:8px">{"source":"ຄອມ Boss","items":[\n {"id":"eia-42","title":"ສົ່ງຮ່າງ EMMP ໂຄງການ A","due":"2026-12-20 09:00","urgent":true},\n {"title":"ລໍລູກຄ້າ B ສົ່ງເອກະສານ","due":"2026-12-16","wait":"ລູກຄ້າ B"}]}</pre><p>ຊ່ອງ: title (ຕ້ອງມີ), due, urgent, wait, place, note, id (ກັນຊ້ຳ)</p>';
+    h+='<p>🔒 ໄຟລ໌ຖືກອ່ານໃນໂທລະສັບນີ້ເທົ່ານັ້ນ ບໍ່ສົ່ງອອກໄປໃສ. ຢ່າໃສ່ຂໍ້ມູນຄົນເຈັບໃນຊື່ວຽກ.</p></div>';
+    var nNew=open().filter(function(t){return!t.test&&!t.focus&&t.start+(t.dur||60)*MIN>Date.now()&&(S.icsSent||[]).indexOf(t.id)<0}).length;
+    h+='<h2>📆 ໃສ່ປະຕິທິນໂທລະສັບ</h2><div class="duo"><p>ໃຫ້ປະຕິທິນຂອງໂທລະສັບເຕືອນແທນ ເຖິງວ່າປິດ ເລຂາ ຢູ່ກໍຕາມ. ເຕືອນລ່ວງໜ້າຕາມທີ່ຕັ້ງໃນແຕ່ລະວຽກ.</p><div class="acts"><button class="btn pri sm" data-duo="ics">ສົ່ງວຽກໃໝ່ ('+nNew+')</button><button class="btn sm" data-duo="icsall">ສົ່ງທັງໝົດອີກເທື່ອ</button></div><p>ຖ້າແກ້ວຽກໃນ ເລຂາ ພາຍຫຼັງ ປະຕິທິນຈະບໍ່ປ່ຽນຕາມ. ສົ່ງທັງໝົດອີກເທື່ອ ອາດມີວຽກຊ້ຳ.</p></div>';
+    return h}
+  document.addEventListener('click',function(e){
+    var b=e.target.closest('[data-duo]');if(b){var k=b.dataset.duo;
+      if(k==='on')duoEnable();else if(k==='off'){S.push=false;save();duoMirror();render();toast('ປິດແຈ້ງເຕືອນໂທລະສັບແລ້ວ')}
+      else if(k==='test'){duoShow('🔔 '+N()+' ທົດລອງ',duoSummary(),'k-test');toast('ສົ່ງແລ້ວ. ເບິ່ງແຖບແຈ້ງເຕືອນເທິງສຸດ')}
+      else if(k==='fmt'){duoFmt=!duoFmt;render()}
+      else if(k==='paste'){var v=$('duo-paste').value;if(duoInbox(duoParse(v,'ວາງຂໍ້ຄວາມ'))){duoDraft=''}render()}
+      else if(k==='okall'){var c=(S.inbox||[]).slice();c.forEach(duoApprove);save();log('add','📝','ເພີ່ມ '+c.length+' ວຽກຈາກຄອມ','');render();toast('ເພີ່ມ '+c.length+' ວຽກແລ້ວ')}
+      else if(k==='noall'){(S.inbox||[]).forEach(function(c){if(c.xid)S.seenX.push(c.xid)});S.inbox=[];save();render()}
+      else if(k==='ics')duoIcs(false);else if(k==='icsall')duoIcs(true);
+      return}
+    var ib=e.target.closest('[data-ib]');if(ib){var c=(S.inbox||[]).filter(function(x){return x.iid===ib.dataset.iid})[0];if(!c)return;
+      if(ib.dataset.ib==='ok'){duoApprove(c);toast('ເພີ່ມແລ້ວ ✓ '+c.title)}else{if(c.xid)S.seenX.push(c.xid);S.inbox=S.inbox.filter(function(x){return x!==c})}save();render();return}
+    var tr=e.target.closest('[data-tri]');if(tr){duoTri=duoTri===tr.dataset.tri?'':tr.dataset.tri;render()}
+  });
+  document.addEventListener('input',function(e){if(e.target.id==='duo-paste')duoDraft=e.target.value});
+  document.addEventListener('change',function(e){if(e.target.id!=='duo-file'||!e.target.files[0])return;var f=e.target.files[0],r=new FileReader();
+    r.onload=function(){var txt=String(r.result||'');if(/\.ics$/i.test(f.name)||/BEGIN:VCALENDAR/.test(txt)){toast('ໄຟລ໌ປະຕິທິນ: ໃຫ້ເປີດໃນແອັບປະຕິທິນແທນ');return}
+      duoInbox(duoParse(txt,f.name.replace(/\.[a-z]+$/i,'').slice(0,30)));render()};r.readAsText(f)});
+  if(navigator.serviceWorker)navigator.serviceWorker.addEventListener('message',function(e){var d=e.data||{};if(d.lekha==='nact')duoAct(d.act,d.id)});
+  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')duoMirror()});
+  (function(){var q=new URLSearchParams(location.search),acted=false;
+    if(q.get('nact')){var na=q.get('nact'),nid=q.get('id');setTimeout(function(){duoAct(na,nid)},300);acted=true}
+    var st=[q.get('title'),q.get('text'),q.get('url')].filter(Boolean).join('\n');
+    if(st){var c=duoParse(st.replace(/\s*\n\s*/g,' '),'ແບ່ງປັນມາ');if(!c.length)c=[{xid:'',title:st.slice(0,160),start:at(sod()+DAY,9),guessed:true,urgent:false,wait:'',place:'',note:'',src:'ແບ່ງປັນມາ'}];duoInbox(c);setTimeout(function(){go('s-notif')},200);acted=true}
+    if(acted)try{history.replaceState(null,'',location.pathname)}catch(e){}
+  })();
+  if(S.push&&duoPerm()==='granted')duoPsync();
+  duoMirror();setInterval(duoTick,30000);
   applyPersona();if(!S.persona)openOnb(1);else if(!S.sampleAsk&&hasSamples())askSamples();
-  save();render();setInterval(tick,1000);setInterval(htick,3000);setInterval(function(){if(cur!=='s-health'&&$('cpanel').hidden&&$('act-sheet').hidden)render()},30000);
+  save();render();setInterval(tick,1000);setInterval(htick,3000);setInterval(function(){if(cur!=='s-health'&&$('cpanel').hidden&&$('act-sheet').hidden&&!duoBusy())render()},30000);
 })();
 </script>
 <script>
